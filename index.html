@@ -3,6 +3,7 @@
 
  .vote-countdown{display:inline-block;color:#175a40;background:#e9f7ed;border:1px solid #b5ddc3;padding:8px 12px;border-radius:12px;font-size:16px;font-variant-numeric:tabular-nums}.vote-countdown:empty{display:none}
 /* Dinner reveal modal */
+.reveal-placeholder{font-weight:850;overflow-wrap:anywhere} #restaurantPhotoCredit a{color:inherit;text-decoration:underline}
 .reveal-backdrop{position:fixed;inset:0;background:rgba(12,32,23,.68);z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}.reveal-card{background:#fff;border-radius:24px;padding:20px;width:min(100%,440px);max-height:calc(100dvh - 36px);overflow-y:auto;box-shadow:0 20px 70px #0004;text-align:center}.reveal-head{display:flex;align-items:center;justify-content:space-between}.reveal-head span{font-size:12px;font-weight:800;letter-spacing:1px;color:#63776c}.reveal-close{border:0;background:transparent;font-size:27px;color:#607568;padding:0 6px}.reveal-card h2{font-size:27px;color:#175a40;margin:7px 0 15px}.reveal-image{width:100%;aspect-ratio:5/3;object-fit:contain;object-position:center;border-radius:16px;background:#f3f6ef}.reveal-placeholder{aspect-ratio:5/3;background:linear-gradient(135deg,#e8f2e6,#fff4e7);border-radius:16px;display:flex;align-items:center;justify-content:center;color:#587363;padding:20px;font-size:16px}.reveal-name{font-size:23px;font-weight:850;color:#175a40;margin:15px 0 5px;overflow-wrap:anywhere}.reveal-category{color:#667b6d;font-size:13px;margin:0 0 15px}.reveal-confirm{width:100%;margin-bottom:9px}.reveal-secondary{display:grid;grid-template-columns:1fr 1fr;gap:9px}.reveal-secondary button{padding:13px 6px;font-size:14px}.reveal-message{font-size:13px;color:#205e43;min-height:0;margin:8px 0 0}.reveal-message:empty{display:none}body.reveal-open{overflow:hidden}
 @media(max-height:650px){.reveal-card{padding:14px}.reveal-image,.reveal-placeholder{aspect-ratio:2/1}.reveal-card h2{margin:3px 0 8px}}
 
@@ -19,7 +20,7 @@ header{position:relative}.profile-icon{position:absolute;right:0;top:12px;width:
 <section class="panel" id="rotationPanel"><details id="rotationDropdown" style="margin-top:0"><summary style="font-size:20px">🕒 Haven’t Had Recently</summary><p class="muted">Meals you haven't eaten in the longest time appear first. Tap Had it or Confirm Dinner to hide a meal here for 14 days.</p><label for="recentMealSelect" class="muted">Choose a meal</label><div class="row" style="margin-top:8px"><select id="recentMealSelect" aria-label="Haven’t Had Recently"></select><button class="tiny" id="recordRecentMeal">Had it</button></div><div id="rotationList" class="muted" style="margin-top:8px"></div></details><details><summary>Recent dinner history</summary><div id="dinnerHistory"></div><button class="tiny" id="clearHistory" style="margin-top:10px">Clear dinner history</button></details></section>
 <section class="panel"><h2>🍲 My meals <span id="mealCount" class="tag"></span></h2><div class="row"><input id="newMeal" placeholder="Add a meal" maxlength="90"><button id="addMeal" class="tiny">Add</button></div><input id="newRecipe" type="url" maxlength="2048" placeholder="Recipe link (optional)" aria-label="Optional recipe link" style="width:100%;margin-top:8px"><details><summary>View and edit meals</summary><div id="mealList"></div><button class="tiny" id="resetMeals" style="margin-top:12px">Restore default meals</button></details></section>
 <section class="panel"><h2>📍 Restaurants <span id="restaurantCount" class="tag"></span></h2><div class="row"><input id="zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="Enter ZIP Code"><button id="findNearby" class="tiny">Find nearby</button></div><p id="zipStatus" class="muted">Search results are temporary. Your saved restaurants stay separate.</p><div id="searchPanel" class="hidden"><div class="row" style="justify-content:space-between;margin:10px 0"><strong id="searchHeading">Nearby restaurants</strong><button id="clearSearch" class="tiny">Clear Search Results</button></div><div class="buttons"><button id="saveAllResults" class="secondary">Save All</button><button id="saveSelectedResults" class="secondary">Save Selected</button></div><details><summary>View search results and select favorites</summary><div id="searchResultList"></div></details><p class="muted">Choose Nearby Only, Saved Only, or Both above to control which restaurants enter the tumbler. They are not saved as favorites unless you choose to save them.</p></div><div id="restaurantBackup" class="hidden" style="margin:9px 0 15px"><a id="mapsFallback" class="tiny" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none" href="#">Find restaurants on Google Maps ↗</a><p class="muted">If automatic lookup is unavailable, find a restaurant on Maps and add its name below.</p></div><div class="row"><input id="newRestaurant" placeholder="Add a restaurant" maxlength="90"><button id="addRestaurant" class="tiny">Add</button></div><details><summary>View and edit restaurants</summary><div id="restaurantList"></div></details></section><section class="panel" id="backupPanel"><h2>💾 Backup &amp; Restore</h2><p class="muted">Save a copy of your meals, restaurants, history, profile, votes, personal meal photos, and recipe links. Backups can be restored on another device. Your Google Maps API key is never included.</p><div class="buttons"><button class="primary" id="exportBackup" type="button">Download Backup</button><button class="secondary" id="importBackup" type="button">Restore Backup</button></div><input id="backupFile" type="file" accept=".json,application/json" class="hidden" aria-label="Choose 4Dnnr backup JSON file"><p class="muted" id="backupStatus" role="status" aria-live="polite">Keep your backup file somewhere safe. Restoring replaces your saved 4Dnnr information on this device.</p></section><p class="foot">Your meals, restaurants and votes are saved in this browser on this device.</p></main>
-<div id="dinnerReveal" class="reveal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="revealTitle"><div class="reveal-card"><div class="reveal-head"><span>4DNNR</span><button id="revealClose" class="reveal-close" aria-label="Close dinner selection">×</button></div><h2 id="revealTitle">Tonight’s Dinner!</h2><img id="revealImage" class="reveal-image hidden" alt=""><div id="revealPlaceholder" class="reveal-placeholder">Your dinner is selected!</div><button id="revealAddPhoto" class="tiny hidden" style="margin-top:9px" type="button">📷 Add a photo for this meal</button><div id="revealName" class="reveal-name"></div><p id="revealCategory" class="reveal-category"></p><a id="revealRecipe" class="secondary hidden" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:10px;margin:8px 0;text-decoration:none" hidden>Find a Recipe</a><button id="revealConfirm" class="primary orange reveal-confirm">Confirm Dinner</button><div class="reveal-secondary"><button id="revealAgain" class="secondary">Pick Again</button><button id="revealPropose" class="secondary">Propose for Vote</button></div><p id="revealMessage" class="reveal-message" role="status"></p></div></div><script>
+<div id="dinnerReveal" class="reveal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="revealTitle"><div class="reveal-card"><div class="reveal-head"><span>4DNNR</span><button id="revealClose" class="reveal-close" aria-label="Close dinner selection">×</button></div><h2 id="revealTitle">Tonight’s Dinner!</h2><img id="revealImage" class="reveal-image hidden" alt=""><div id="revealPlaceholder" class="reveal-placeholder">Your dinner is selected!</div><div id="restaurantPhotoCredit" class="muted hidden" style="margin:6px 0;text-align:left"></div><button id="revealAddPhoto" class="tiny hidden" style="margin-top:9px" type="button">📷 Add a photo for this meal</button><div id="revealName" class="reveal-name"></div><p id="revealCategory" class="reveal-category"></p><a id="revealRecipe" class="secondary hidden" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:10px;margin:8px 0;text-decoration:none" hidden>Find a Recipe</a><button id="revealConfirm" class="primary orange reveal-confirm">Confirm Dinner</button><div class="reveal-secondary"><button id="revealAgain" class="secondary">Pick Again</button><button id="revealPropose" class="secondary">Propose for Vote</button></div><p id="revealMessage" class="reveal-message" role="status"></p></div></div><script>
 const defaults=['Spaghetti with Meat Sauce','Tacos','Cheeseburgers and Fries','Baked Chicken and Rice','Homemade Pizza','Grilled Chicken with Vegetables','Meatloaf and Mashed Potatoes','Chicken Alfredo','Sloppy Joes','Pork Chops and Potatoes','Beef Stir-Fry with Rice','BBQ Chicken Sandwiches','Chicken Quesadillas','Baked Ziti','Breakfast for Dinner','Chili and Cornbread','Chicken Parmesan','Hot Dogs and Fries','Beef and Bean Burritos','Grilled Cheese and Tomato Soup','Baked Salmon with Potatoes','Chicken Fajitas','Beef Stroganoff','BBQ Pulled Pork Sandwiches','Chicken Pot Pie','Sausage and Peppers','Steak and Baked Potatoes','Chicken Tenders and Fries','Chicken Caesar Salad','Chef Salad'];
 const $=id=>document.getElementById(id), load=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem('dinner_'+key));return v??fallback}catch{return fallback}},save=(key,v)=>{localStorage.setItem('dinner_'+key,JSON.stringify(v));window.dispatchEvent(new Event('dinner-data-change'))};let meals=load('meals',defaults),restaurants=load('restaurants',[]),proposal=load('proposal',null),mode=load('mode','cook'),selected=null,spinning=false,dinnerHistory=load('dinnerHistory',[]),temporarySearch=null;const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let profile=load('profile',null);if(!profile){const oldName=load('person','');if(oldName){profile={id:crypto.randomUUID(),name:oldName};save('profile',profile)}}
@@ -60,7 +61,7 @@ const bundledMealPhotos=[
 ];
 let photoRequest=0;
 const photoCache=new Map();
-function hideMealPhoto(){photoRequest++;$('mealPhoto').style.display='none';$('mealPhotoImg').removeAttribute('src');$('revealImage').classList.add('hidden');$('revealImage').removeAttribute('src');$('revealPlaceholder').classList.remove('hidden');$('revealAddPhoto').classList.add('hidden')}
+function hideMealPhoto(){photoRequest++;$('restaurantPhotoCredit').classList.add('hidden');$('restaurantPhotoCredit').replaceChildren();$('revealImage').onload=null;$('revealImage').onerror=null;$('mealPhoto').style.display='none';$('mealPhotoImg').removeAttribute('src');$('revealImage').classList.add('hidden');$('revealImage').removeAttribute('src');$('revealPlaceholder').classList.remove('hidden');$('revealAddPhoto').classList.add('hidden')}
 // Try an exact catalog match, then a conservative partial-name lookup. Custom photos override both.
 async function fetchDishPhoto(name){
  if(customPhotos[name])return customPhotos[name];
@@ -97,8 +98,8 @@ async function fetchDishPhoto(name){
 }
 function showMealPhoto(name,category){
  hideMealPhoto();const request=photoRequest;
- $('revealPlaceholder').textContent=category==='out'?'Restaurant selected — photo unavailable':'🍽️ A delicious dinner awaits!';
- if(category==='out')return;
+ $('revealPlaceholder').textContent=category==='out'?name:'🍽️ A delicious dinner awaits!';
+ if(category==='out'){showRestaurantPhoto(name,request);return;}
  $('revealAddPhoto').classList.remove('hidden');
  fetchDishPhoto(name).then(url=>{
   if(request!==photoRequest||!url)return;
@@ -107,6 +108,33 @@ function showMealPhoto(name,category){
   img.onerror=()=>{if(request!==photoRequest)return;img.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden')};
   img.alt='Food image of '+name;img.src=url;
  });
+}
+async function showRestaurantPhoto(name,request){
+ const current=()=>request===photoRequest;
+ const key=(localStorage.getItem(KEY_STORAGE)||'').trim();
+ if(!key)return;
+ try{
+  await loadGoogleMaps(key);if(!current())return;
+  const {Place}=await google.maps.importLibrary('places');if(!current())return;
+  const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const ids=temporarySearch?.placeIds;
+  let place=ids?.get(name.toLowerCase())?new Place({id:ids.get(name.toLowerCase())}):null;
+  if(!place){
+   const zip=temporarySearch?.zip||$('quickZip').value.trim()||$('zip').value.trim();
+   const query=name+' restaurant'+(/^\d{5}$/.test(zip)?' near '+zip+', USA':'');
+   const result=await Place.searchByText({textQuery:query,fields:['id','displayName'],maxResultCount:5});
+   if(!current())return;
+   place=(result.places||[]).find(p=>norm(p.displayName)===norm(name));
+  }
+  if(!place||!current())return;
+  await place.fetchFields({fields:['photos']});if(!current())return;
+  const photo=place.photos?.[0];if(!photo)return;
+  const url=photo.getURI({maxWidth:800,maxHeight:480});if(!url)return;
+  const img=$('revealImage'),credit=$('restaurantPhotoCredit');
+  img.onload=()=>{if(!current())return;credit.replaceChildren();const brand=document.createElement('span');brand.textContent='Google Maps';brand.style.fontWeight='500';credit.append(brand);for(const author of photo.authorAttributions||[]){credit.append(document.createTextNode(' · '));const link=document.createElement('a');link.textContent=author.displayName||'Photo contributor';if(author.uri&&/^https:\/\//i.test(author.uri)){link.href=author.uri;link.target='_blank';link.rel='noopener noreferrer';}credit.append(link);}credit.classList.remove('hidden');$('revealPlaceholder').classList.add('hidden');img.classList.remove('hidden');};
+  img.onerror=()=>{if(!current())return;img.classList.add('hidden');credit.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden');};
+  img.alt='Photo of '+name;img.src=url;
+ }catch(e){/* Keep the restaurant name visible when photos are unavailable. */}
 }
 function openReveal(name,category){updateRecipeReveal(name,category);$('revealName').textContent=name;$('revealCategory').textContent=category==='out'?'Eat Out':'Cook at home';$('revealMessage').textContent='';$('revealConfirm').disabled=false;$('revealConfirm').textContent='Confirm Dinner';$('dinnerReveal').classList.remove('hidden');document.body.classList.add('reveal-open');$('revealClose').focus();showMealPhoto(name,category)}
 function closeReveal(){$('dinnerReveal').classList.add('hidden');document.body.classList.remove('reveal-open');hideMealPhoto()}
@@ -303,7 +331,8 @@ $('findNearby').onclick=async()=>{
   }
   if(!found.size&&errors.length)throw Error(errors.join('; '));
   const names=[...new Set([...found.values()])].sort((a,b)=>a.localeCompare(b));
-  temporarySearch={zip,label,names,updated:Date.now()};restaurantSource="nearby";
+  const placeIds=new Map();for(const [id,name] of found){if(!placeIds.has(name.toLowerCase()))placeIds.set(name.toLowerCase(),id)}
+   temporarySearch={zip,label,names,placeIds,updated:Date.now()};restaurantSource="nearby";
   searchCheckboxSelection=null;renderSearchResults();
   status.textContent=names.length+' restaurant names found near '+label+'. Nearby Only is selected. Unsaved restaurants are temporary.'+(errors.length?' Some search methods were unavailable.':'');
   if(!names.length)backup.classList.remove('hidden');
