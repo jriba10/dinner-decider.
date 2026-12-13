@@ -70,6 +70,31 @@ const bundledMealPhotos=[
 ];
 let photoRequest=0;
 const photoCache=new Map();
+const unsplashPhotos=new Map();
+const unsplashPending=new Map();
+async function fetchUnsplashMeal(name){
+ const token=await window.getDinnerPhotoToken?.();
+ if(!token)return null;
+ if(unsplashPhotos.has(name))return unsplashPhotos.get(name);
+ if(unsplashPending.has(name))return unsplashPending.get(name);
+ const task=(async()=>{try{
+ const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
+ if(!r.ok)return null;
+ const d=await r.json();
+ if(typeof d.image!=='string'||new URL(d.image).hostname!=='images.unsplash.com'||!d.photographer||!d.photographerUrl)return null;
+ unsplashPhotos.set(name,d);return d;
+ }catch{return null}})();
+ unsplashPending.set(name,task);try{return await task}finally{unsplashPending.delete(name)}
+}
+function showUnsplashCredit(d){
+ const credit=$('restaurantPhotoCredit');credit.replaceChildren(document.createTextNode('Photo by '));
+ for(const [label,href] of [[d.photographer,d.photographerUrl],['Unsplash','https://unsplash.com/']]){
+ if(label==='Unsplash')credit.append(document.createTextNode(' on '));
+ const a=document.createElement('a');a.textContent=label;
+ try{const u=new URL(href);if(u.protocol==='https:'&&u.hostname==='unsplash.com'){u.searchParams.set('utm_source','4dnnr');u.searchParams.set('utm_medium','referral');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer'}}catch{}
+ credit.append(a);
+ }credit.classList.remove('hidden');
+}
 function hideMealPhoto(){photoRequest++;$('restaurantPhotoCredit').classList.add('hidden');$('restaurantPhotoCredit').replaceChildren();$('revealImage').onload=null;$('revealImage').onerror=null;$('mealPhoto').style.display='none';$('mealPhotoImg').removeAttribute('src');$('revealImage').classList.add('hidden');$('revealImage').removeAttribute('src');$('revealPlaceholder').classList.remove('hidden');$('revealAddPhoto').classList.add('hidden')}
 // Try an exact catalog match, then a conservative partial-name lookup. Custom photos override both.
 async function fetchDishPhoto(name){
@@ -110,10 +135,15 @@ function showMealPhoto(name,category){
  $('revealPlaceholder').textContent=category==='out'?name:'🍽️ A delicious dinner awaits!';
  if(category==='out'){showRestaurantPhoto(name,request);return;}
  $('revealAddPhoto').classList.remove('hidden');
- fetchDishPhoto(name).then(url=>{
+ (async()=>{
+ const existing=await fetchDishPhoto(name);
+ if(existing||request!==photoRequest)return {url:existing};
+ const photo=await fetchUnsplashMeal(name);
+ return {url:photo?.image,photo};
+ })().then(({url,photo})=>{
   if(request!==photoRequest||!url)return;
   const img=$('revealImage');
-  img.onload=()=>{if(request!==photoRequest)return;$('revealPlaceholder').classList.add('hidden');$('revealAddPhoto').classList.add('hidden');img.classList.remove('hidden')};
+  img.onload=()=>{if(request!==photoRequest)return;$('revealPlaceholder').classList.add('hidden');$('revealAddPhoto').classList.add('hidden');img.classList.remove('hidden');if(photo)showUnsplashCredit(photo)};
   img.onerror=()=>{if(request!==photoRequest)return;img.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden')};
   img.alt='Food image of '+name;img.src=url;
  });
@@ -427,6 +457,7 @@ try {
  const {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
  const app=initializeApp({apiKey:'AIzaSyAfXVx5j61z6PKPlk8N0Bp6WTPfvu2pbxI',authDomain:'dnnr-514421.firebaseapp.com',projectId:'dnnr-514421',storageBucket:'dnnr-514421.firebasestorage.app',messagingSenderId:'698004728951',appId:'1:698004728951:web:cd5eb9301aefb5f667ea72',measurementId:'G-W0RBTRZP6F'});
  const auth=getAuth(app);
+ window.getDinnerPhotoToken=async()=>{try{await auth.authStateReady();return await auth.currentUser?.getIdToken()||null}catch{return null}};
  const {getFirestore,doc,getDocFromServer,runTransaction,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js');
  const db=getFirestore(app);
  const cloudKeys=['meals','restaurants','dinnerHistory','recipeLinks','profile','voteWindow'];
