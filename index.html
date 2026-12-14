@@ -83,7 +83,7 @@ async function fetchUnsplashMeal(name){
  if(!token)return null;
  if(unsplashPending.has(name))return unsplashPending.get(name);
  const task=(async()=>{try{
- const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(/\btri[ -]?tip\b/i.test(name)?mealImageQuery(name):name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
+ const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
  if(!r.ok)return null;
  const d=await r.json();
  if(typeof d.image!=='string'||new URL(d.image).hostname!=='images.unsplash.com'||!d.photographer||!d.photographerUrl)return null;
@@ -136,23 +136,46 @@ async function fetchDishPhoto(name){
  }
  photoCache.set(name,url);return url;
 }
+// Resolve one export-safe image for both reveal and sharing.
+const resolvedMealPhotos=new Map(), resolvingMealPhotos=new Map();
+function mealPhotoQueries(name){
+ const simple=mealImageQuery(name), full=name.trim();
+ const alternatives=/\btri[ -]?tip\b/i.test(full)?['tri-tip','tri tip steak','tri tip roast','beef tri tip']:[];
+ return [...new Set([simple,full,...alternatives,simple+' food'].filter(Boolean))];
+}
+async function resolveMealPhoto(name){
+ const local=customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)];
+ if(local)return {url:local,photo:null};
+ if(resolvingMealPhotos.has(name))return resolvingMealPhotos.get(name);
+ const task=(async()=>{
+  let cached=resolvedMealPhotos.get(name);
+  if(!cached){try{cached=JSON.parse(localStorage.getItem('dinner_shareable_photo_v3_'+name)||'null')}catch{}}
+  if(cached?.photo&&/^https:\/\/images\.unsplash\.com\//i.test(cached.url)&&await loadShareImage(cached.url,true)){resolvedMealPhotos.set(name,cached);return cached;}
+  resolvedMealPhotos.delete(name);
+  try{localStorage.removeItem('dinner_shareable_photo_v3_'+name)}catch{}
+  for(const query of mealPhotoQueries(name)){
+   const photo=await fetchUnsplashMeal(query);
+   if(!photo||!await loadShareImage(photo.image,true))continue;
+   const result={url:photo.image,photo};resolvedMealPhotos.set(name,result);
+   try{localStorage.setItem('dinner_shareable_photo_v3_'+name,JSON.stringify(result))}catch{}
+   return result;
+  }
+  return {url:null,photo:null};
+ })();
+ resolvingMealPhotos.set(name,task);try{return await task}finally{resolvingMealPhotos.delete(name)}
+}
 function showMealPhoto(name,category){
  hideMealPhoto();const request=photoRequest;
  $('revealPlaceholder').textContent=category==='out'?name:'🍽️ A delicious dinner awaits!';
  if(category==='out'){showRestaurantPhoto(name,request);return;}
  $('revealAddPhoto').classList.remove('hidden');
- (async()=>{
- const existing=await fetchDishPhoto(name);
- if(existing||request!==photoRequest)return {url:existing};
- const photo=await fetchUnsplashMeal(name);
- return {url:photo?.image,photo};
- })().then(({url,photo})=>{
+ resolveMealPhoto(name).then(({url,photo})=>{
   if(request!==photoRequest||!url)return;
   const img=$('revealImage');
   img.onload=()=>{if(request!==photoRequest)return;$('revealPlaceholder').classList.add('hidden');$('revealAddPhoto').classList.add('hidden');img.classList.remove('hidden');if(photo)showUnsplashCredit(photo)};
-  img.onerror=()=>{if(request!==photoRequest)return;img.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden')};
+  img.onerror=()=>{if(request!==photoRequest)return;img.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden');$('revealAddPhoto').classList.remove('hidden')};
   img.alt='Food image of '+name;img.src=url;
- });
+ }).catch(()=>{});
 }
 async function showRestaurantPhoto(name,request){
  const current=()=>request===photoRequest;
@@ -431,19 +454,10 @@ async function openShare(name,actual,category){
  buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
  let img=null,credit='';
  try{
- const visible=$('revealImage');
- if($('revealName').textContent===name&&!visible.classList.contains('hidden')&&visible.complete&&visible.naturalWidth){
- const src=visible.currentSrc||visible.src;
- // Only export personal/bundled or licensed Unsplash images, not unverified catalog images.
- if(/^data:image\//i.test(src)||/^https:\/\/images\.unsplash\.com\//i.test(src)){
- img=await loadShareImage(src,!src.startsWith('data:'));if(img&&!$('restaurantPhotoCredit').classList.contains('hidden'))credit=$('restaurantPhotoCredit').textContent;
- }}
- const local=customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)];
- if(!img&&local&&/^data:image\//i.test(local))img=await loadShareImage(local,false);
- if(!img&&version===shareVersion){
- const photo=await fetchUnsplashMeal(name.trim());
- if(photo&&version===shareVersion){img=await loadShareImage(photo.image,true);if(img)credit='Photo by '+photo.photographer+' on Unsplash';}
- if(!img&&version===shareVersion){const alternate=mealImageQuery(name);if(alternate!==name.trim()){const fallback=await fetchUnsplashMeal(alternate);if(fallback&&version===shareVersion){img=await loadShareImage(fallback.image,true);if(img)credit='Photo by '+fallback.photographer+' on Unsplash';}}}
+ const result=await resolveMealPhoto(name);
+ if(result.url&&version===shareVersion){
+  img=await loadShareImage(result.url,!result.url.startsWith('data:'));
+  if(img&&result.photo)credit='Photo by '+result.photo.photographer+' on Unsplash';
  }
  }catch{}
  if(version!==shareVersion)return;
