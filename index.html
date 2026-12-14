@@ -72,13 +72,18 @@ let photoRequest=0;
 const photoCache=new Map();
 const unsplashPhotos=new Map();
 const unsplashPending=new Map();
+function mealImageQuery(name){
+ const clean=name.trim().replace(/\btri[ -]?tip\b/gi,'tri tip');
+ if(/\btri tip\b/i.test(clean))return 'tri tip';
+ return clean.replace(/^(?:(?:smoked|sliced|grilled|baked|roasted|blackened|pan-seared|slow-cooked)\s+)+/i,'').replace(/\s+with\s+.+$/i,'').trim()||clean;
+}
 async function fetchUnsplashMeal(name){
  if(unsplashPhotos.has(name))return unsplashPhotos.get(name);
  const token=await window.getDinnerPhotoToken?.();
  if(!token)return null;
  if(unsplashPending.has(name))return unsplashPending.get(name);
  const task=(async()=>{try{
- const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
+ const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(/\btri[ -]?tip\b/i.test(name)?mealImageQuery(name):name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
  if(!r.ok)return null;
  const d=await r.json();
  if(typeof d.image!=='string'||new URL(d.image).hostname!=='images.unsplash.com'||!d.photographer||!d.photographerUrl)return null;
@@ -101,6 +106,7 @@ async function fetchDishPhoto(name){
  if(customPhotos[name])return customPhotos[name];
  const index=defaults.indexOf(name);
  if(index!==-1)return bundledMealPhotos[index];
+ if(/\btri[ -]?tip\b/i.test(name))return null;
  if(photoCache.has(name))return photoCache.get(name);
  let url=null;
  try{
@@ -401,17 +407,18 @@ function mapURL(name,id){const p=new URLSearchParams({api:'1',destination:name})
 function historyOut(x){return x.category==='out'||(!x.category&&restaurants.includes(x.name)&&!meals.includes(x.name))}
 let shareState=null,shareVersion=0;
 function drawShare(photo){
- const c=$('shareCanvas'),g=c.getContext('2d');c.width=1080;c.height=1080;
- g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,1080);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
+ const c=$('shareCanvas'),g=c.getContext('2d');c.width=1080;
+ const size=52,step=62,lines=[];g.font=`bold ${size}px system-ui`;
+ let line='';for(const word of shareState.name.trim().split(/\s+/)){if(line&&g.measureText(line+' '+word).width>960){lines.push(line);line='';}for(const ch of (line?' '+word:word)){if(line&&g.measureText(line+ch).width>960){lines.push(line.trim());line='';}line+=ch;}}if(line)lines.push(line.trim());
+ const y=710+(photo&&shareState.credit?36:0),footer=y+(lines.length-1)*step+76;
+ c.height=footer+116;
+ g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,c.height);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
  const h=440,top=205;
  if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
  else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='100px system-ui';g.fillText('🍽️',540,425);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,500)}
- let y=top+h+65;
- if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);y+=36;}
- g.fillStyle='#175a40';let size=52,lines;
- do{g.font=`bold ${size}px system-ui`;lines=[''];for(const w of shareState.name.split(/\s+/)){let i=lines.length-1;if(g.measureText(lines[i]+' '+w).width>960&&lines[i])lines.push(w);else lines[i]+=(lines[i]?' ':'')+w}if(lines.length<=2||size<=20)break;size-=4;}while(true);
- if(lines.length>2)lines=[lines[0],lines.slice(1).join(' ')];const step=size+7;lines.forEach((l,i)=>g.fillText(l,540,y+i*step,960));
- const footer=940;g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
+ if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);}
+ g.fillStyle='#175a40';g.font=`bold ${size}px system-ui`;lines.forEach((l,i)=>g.fillText(l,540,y+i*step));
+ g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
 }
 function loadShareImage(src,remote){return new Promise(resolve=>{const img=new Image();if(remote)img.crossOrigin='anonymous';let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>finish(null),8000);img.onload=()=>{try{const test=document.createElement('canvas');test.width=test.height=1;const ctx=test.getContext('2d');ctx.drawImage(img,0,0,1,1);ctx.getImageData(0,0,1,1);finish(img)}catch{finish(null)}};img.onerror=()=>finish(null);img.src=src;})}
 async function openShare(name,actual,category){
@@ -424,12 +431,19 @@ async function openShare(name,actual,category){
  buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
  let img=null,credit='';
  try{
+ const visible=$('revealImage');
+ if($('revealName').textContent===name&&!visible.classList.contains('hidden')&&visible.complete&&visible.naturalWidth){
+ const src=visible.currentSrc||visible.src;
+ // Only export personal/bundled or licensed Unsplash images, not unverified catalog images.
+ if(/^data:image\//i.test(src)||/^https:\/\/images\.unsplash\.com\//i.test(src)){
+ img=await loadShareImage(src,!src.startsWith('data:'));if(img&&!$('restaurantPhotoCredit').classList.contains('hidden'))credit=$('restaurantPhotoCredit').textContent;
+ }}
  const local=customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)];
- if(local&&/^data:image\//i.test(local))img=await loadShareImage(local,false);
+ if(!img&&local&&/^data:image\//i.test(local))img=await loadShareImage(local,false);
  if(!img&&version===shareVersion){
  const photo=await fetchUnsplashMeal(name.trim());
  if(photo&&version===shareVersion){img=await loadShareImage(photo.image,true);if(img)credit='Photo by '+photo.photographer+' on Unsplash';}
- if(!img&&version===shareVersion){const alternate=name.trim().replace(/\s+with\s+.+$/i,'').replace(/^(beef|chicken|pork)\s+(?=wellington$)/i,'');if(alternate!==name.trim()){const fallback=await fetchUnsplashMeal(alternate);if(fallback&&version===shareVersion){img=await loadShareImage(fallback.image,true);if(img)credit='Photo by '+fallback.photographer+' on Unsplash';}}}
+ if(!img&&version===shareVersion){const alternate=mealImageQuery(name);if(alternate!==name.trim()){const fallback=await fetchUnsplashMeal(alternate);if(fallback&&version===shareVersion){img=await loadShareImage(fallback.image,true);if(img)credit='Photo by '+fallback.photographer+' on Unsplash';}}}
  }
  }catch{}
  if(version!==shareVersion)return;
