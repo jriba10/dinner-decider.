@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#146b4a"><title>4Dnnr</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#146b4a"><title>4Dnnr | Less deciding. More dining.</title><meta name="description" content="Spin to discover tonight’s dinner. From Tumbler to Table."><meta property="og:title" content="4Dnnr — What’s for dinner?"><meta property="og:description" content="Less deciding. More dining. From Tumbler to Table."><meta property="og:type" content="website"><meta property="og:url" content="https://jriba10.github.io/"><style>
 :root{font-family:ui-rounded,system-ui,-apple-system,Segoe UI,sans-serif;color:#18352a;background:#f7f8f1}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.wrap{max-width:690px;margin:auto;padding:18px 17px 55px}header{text-align:center;padding:15px 0 13px}h1{font-size:clamp(46px,11vw,62px);margin:0;color:#176e4c;letter-spacing:-1.6px}header p{margin:5px 0;color:#63776c}.panel{background:white;border:1px solid #e0e8dc;border-radius:23px;padding:20px;margin:16px 0;box-shadow:0 6px 20px #173c2110}h2{font-size:20px;margin:0 0 13px}h3{margin:12px 0 8px}.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.mode{border:2px solid #dfe9dd;border-radius:19px;background:#fff;padding:15px 3px 12px;color:#215b43;font-weight:800;font-size:17px}.mode .emoji{font-size:42px;display:block;margin-bottom:8px;line-height:1.2}.mode.active{border-color:#178354;background:#e9f7ed}.wheel{position:relative;overflow:hidden;border:2px solid #dce8d8;border-radius:19px;background:linear-gradient(#f2f5ef,#fff 30%,#fff 70%,#f2f5ef);height:195px;margin:17px 0 12px}.wheel:before,.wheel:after{display:none}.wheel .highlight{position:absolute;top:65px;height:65px;left:10px;right:10px;border:3px solid #ee8b22;background:#fff0dc7a;z-index:1;pointer-events:none;border-radius:17px}.wheel .slot{position:absolute;left:10px;right:10px;top:0;text-align:center;font-size:17px;font-weight:700;transition:transform .09s linear;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:65px;line-height:65px}.wheel .slot.center{font-size:21px;color:#174f39}.primary,.secondary,.danger{border:0;border-radius:15px;padding:14px 18px;font-weight:800;font-size:17px}.primary{background:#16804e;color:#fff}.orange{background:#ed8b25;color:#fff}.secondary{background:#e9f3e9;color:#205e43}.danger{background:#fff0eb;color:#a83d29}.buttons{display:flex;gap:9px;flex-wrap:wrap}.buttons>*{flex:1}.muted{color:#6a7c70;font-size:13px}.status{text-align:center;min-height:20px;color:#4c6d58}.meal-photo{display:none;margin:14px auto 5px;max-width:420px;text-align:center}.meal-photo img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:17px;border:1px solid #dce8d8}.meal-photo figcaption{font-size:12px;color:#6a7c70;margin-top:6px}.choice{font-size:23px;text-align:center;font-weight:850;color:#175a40;margin:15px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input,.row select{min-width:0;flex:1;border:1px solid #cddbcc;border-radius:12px;padding:12px;background:#fff}.tiny{border:0;border-radius:10px;background:#eaf4e9;color:#205c41;padding:10px 12px;font-weight:750}.item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #edf0e9;padding:10px 0}.item:last-child{border-bottom:0}.item span{overflow-wrap:anywhere}.vote-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.vote{padding:13px 4px;border:2px solid #e3e8de;border-radius:14px;background:#fff;font-weight:750}.vote.selected{background:#fff1d9;border-color:#ed8b25}.tally{display:flex;justify-content:space-around;text-align:center;padding:14px 0;background:#f6f9f4;border-radius:14px}.tally strong{font-size:27px;display:block;color:#176e4c}.tag{font-size:12px;border-radius:9px;padding:4px 8px;background:#eaf4e9}.hidden{display:none!important}.foot{text-align:center;color:#778579;font-size:12px;padding-top:15px}details summary{cursor:pointer;font-weight:800;color:#1c6346}details{margin-top:12px} .notice{background:#fff6e9;border:1px solid #f1d9b5;padding:12px;border-radius:13px;color:#74502b;font-size:13px;margin:12px 0} @media(max-width:410px){.mode{font-size:14px}.mode .emoji{font-size:35px}.panel{padding:15px}.primary,.secondary{font-size:15px}}
 
  .vote-countdown{display:inline-block;color:#175a40;background:#e9f7ed;border:1px solid #b5ddc3;padding:8px 12px;border-radius:12px;font-size:16px;font-variant-numeric:tabular-nums}.vote-countdown:empty{display:none}
@@ -73,9 +73,9 @@ const photoCache=new Map();
 const unsplashPhotos=new Map();
 const unsplashPending=new Map();
 async function fetchUnsplashMeal(name){
+ if(unsplashPhotos.has(name))return unsplashPhotos.get(name);
  const token=await window.getDinnerPhotoToken?.();
  if(!token)return null;
- if(unsplashPhotos.has(name))return unsplashPhotos.get(name);
  if(unsplashPending.has(name))return unsplashPending.get(name);
  const task=(async()=>{try{
  const r=await fetch('https://us-central1-dnnr-514421.cloudfunctions.net/mealPhoto?meal='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000)});
@@ -403,15 +403,15 @@ let shareState=null,shareVersion=0;
 function drawShare(photo){
  const c=$('shareCanvas'),g=c.getContext('2d');c.width=1080;c.height=1080;
  g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,1080);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
- const h=510,top=205;
+ const h=440,top=205;
  if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
- else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='bold 100px system-ui';g.fillText('4Dnnr',540,490)}
- let y=top+h+55;
- if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);y+=30;}
+ else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='100px system-ui';g.fillText('🍽️',540,425);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,500)}
+ let y=top+h+65;
+ if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);y+=36;}
  g.fillStyle='#175a40';let size=52,lines;
- do{g.font=`bold ${size}px system-ui`;lines=[''];for(const w of shareState.name.split(/\s+/)){let i=lines.length-1;if(g.measureText(lines[i]+' '+w).width>960&&lines[i])lines.push(w);else lines[i]+=(lines[i]?' ':'')+w}if(lines.length<=2||size<=28)break;size-=4;}while(true);
- const step=size+7;lines.forEach((l,i)=>g.fillText(l,540,y+i*step,960));
- const footer=y+(lines.length-1)*step+65;g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
+ do{g.font=`bold ${size}px system-ui`;lines=[''];for(const w of shareState.name.split(/\s+/)){let i=lines.length-1;if(g.measureText(lines[i]+' '+w).width>960&&lines[i])lines.push(w);else lines[i]+=(lines[i]?' ':'')+w}if(lines.length<=2||size<=20)break;size-=4;}while(true);
+ if(lines.length>2)lines=[lines[0],lines.slice(1).join(' ')];const step=size+7;lines.forEach((l,i)=>g.fillText(l,540,y+i*step,960));
+ const footer=940;g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
 }
 function loadShareImage(src,remote){return new Promise(resolve=>{const img=new Image();if(remote)img.crossOrigin='anonymous';let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>finish(null),8000);img.onload=()=>{try{const test=document.createElement('canvas');test.width=test.height=1;const ctx=test.getContext('2d');ctx.drawImage(img,0,0,1,1);ctx.getImageData(0,0,1,1);finish(img)}catch{finish(null)}};img.onerror=()=>finish(null);img.src=src;})}
 async function openShare(name,actual,category){
@@ -420,25 +420,26 @@ async function openShare(name,actual,category){
  $('shareStatus').textContent=actual?'Choose or take a photo of your actual dinner.':'Preview your dinner announcement.';
  const buttons=[$('shareSend'),$('shareSave')];buttons.forEach(b=>b.disabled=false);drawShare(null);$('shareDialog').showModal();
  if(actual)return;
- if(category==='out'){$('shareStatus').textContent='Restaurant photos from Google Maps cannot be exported. Your branded card is ready.';return;}
+ if(category==='out'){$('sharePhoto').classList.remove('hidden');$('shareStatus').textContent='Share this restaurant card or choose your own photo.';return;}
  buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
  let img=null,credit='';
  try{
  const local=customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)];
  if(local&&/^data:image\//i.test(local))img=await loadShareImage(local,false);
  if(!img&&version===shareVersion){
- const photo=await fetchUnsplashMeal(name);
+ const photo=await fetchUnsplashMeal(name.trim());
  if(photo&&version===shareVersion){img=await loadShareImage(photo.image,true);if(img)credit='Photo by '+photo.photographer+' on Unsplash';}
+ if(!img&&version===shareVersion){const alternate=name.trim().replace(/\s+with\s+.+$/i,'').replace(/^(beef|chicken|pork)\s+(?=wellington$)/i,'');if(alternate!==name.trim()){const fallback=await fetchUnsplashMeal(alternate);if(fallback&&version===shareVersion){img=await loadShareImage(fallback.image,true);if(img)credit='Photo by '+fallback.photographer+' on Unsplash';}}}
  }
  }catch{}
  if(version!==shareVersion)return;
  buttons.forEach(b=>b.disabled=false);
  if(img){shareState.credit=credit;drawShare(img);$('shareStatus').textContent='Preview your dinner announcement.';}
- else $('shareStatus').textContent='No exportable photo is available. Your branded card is ready.';
+ else { $('sharePhoto').classList.remove('hidden'); $('shareStatus').textContent='No shareable meal photo was found. Share this card or choose your own photo.'; }
 }
 $('sharePick').onclick=()=>openShare($('revealName').textContent,false,selectedCategory);
 $('dinnerHistory').addEventListener('click',e=>{const b=e.target.closest('[data-share-history]');if(b){const x=dinnerHistory[Number(b.dataset.shareHistory)];if(x)openShare(x.name,true,x.category)}});
-$('sharePhoto').onchange=()=>{const f=$('sharePhoto').files?.[0];if(!f)return;const version=++shareVersion,url=URL.createObjectURL(f),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(version===shareVersion){drawShare(img);$('shareStatus').textContent='Your photo is ready to share.'}};img.onerror=()=>{URL.revokeObjectURL(url);$('shareStatus').textContent='Unable to read this photo. Try a JPEG or PNG.'};img.src=url};
+$('sharePhoto').onchange=()=>{const f=$('sharePhoto').files?.[0];if(!f)return;const version=++shareVersion,url=URL.createObjectURL(f),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(version===shareVersion){shareState.credit='';drawShare(img);$('shareStatus').textContent='Your photo is ready to share.'}};img.onerror=()=>{URL.revokeObjectURL(url);$('shareStatus').textContent='Unable to read this photo. Try a JPEG or PNG.'};img.src=url};
 $('shareClose').onclick=()=>{$('shareDialog').close()};$('shareDialog').addEventListener('close',()=>{shareVersion++;$('shareSend').disabled=false;$('shareSave').disabled=false});
 function shareBlob(){return new Promise(resolve=>$('shareCanvas').toBlob(resolve,'image/png'))}
 $('shareSave').onclick=async()=>{const blob=await shareBlob();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='4Dnnr-dinner.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};
