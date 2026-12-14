@@ -185,23 +185,26 @@ async function showRestaurantPhoto(name,request){
   await loadGoogleMaps(key);if(!current())return;
   const {Place}=await google.maps.importLibrary('places');if(!current())return;
   const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const ids=temporarySearch?.placeIds;
-  let place=ids?.get(name.toLowerCase())?new Place({id:ids.get(name.toLowerCase())}):null;
+  const id=placeFor(name);
+  let place=id?new Place({id}):null;
   if(!place){
    const zip=temporarySearch?.zip||$('quickZip').value.trim()||$('zip').value.trim();
    const query=name+' restaurant'+(/^\d{5}$/.test(zip)?' near '+zip+', USA':'');
    const result=await Place.searchByText({textQuery:query,fields:['id','displayName'],maxResultCount:5});
    if(!current())return;
-   place=(result.places||[]).find(p=>norm(p.displayName)===norm(name));
+   const candidates=result.places||[];
+   place=candidates.find(p=>norm(p.displayName)===norm(name));
+   if(!place){const n=norm(name);const matches=candidates.filter(p=>{const d=norm(p.displayName);return Math.min(n.length,d.length)>=8&&(n.startsWith(d)||d.startsWith(n))});if(matches.length===1)place=matches[0];}
   }
   if(!place||!current())return;
   await place.fetchFields({fields:['photos']});if(!current())return;
-  const photo=place.photos?.[0];if(!photo)return;
-  const url=photo.getURI({maxWidth:800,maxHeight:480});if(!url)return;
+  const photos=place.photos||[];if(!photos.length)return;
+  let photo,index=0;
+  const nextPhoto=()=>{if(!current())return;while(index<Math.min(photos.length,3)){photo=photos[index++];try{const url=photo.getURI({maxWidth:800,maxHeight:480});if(url){img.src=url;return}}catch{}}img.classList.add('hidden');credit.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden');};
   const img=$('revealImage'),credit=$('restaurantPhotoCredit');
   img.onload=()=>{if(!current())return;credit.replaceChildren();const brand=document.createElement('span');brand.textContent='Google Maps';brand.style.fontWeight='500';credit.append(brand);for(const author of photo.authorAttributions||[]){credit.append(document.createTextNode(' · '));const link=document.createElement('a');link.textContent=author.displayName||'Photo contributor';if(author.uri&&/^https:\/\//i.test(author.uri)){link.href=author.uri;link.target='_blank';link.rel='noopener noreferrer';}credit.append(link);}credit.classList.remove('hidden');$('revealPlaceholder').classList.add('hidden');img.classList.remove('hidden');};
-  img.onerror=()=>{if(!current())return;img.classList.add('hidden');credit.classList.add('hidden');$('revealPlaceholder').classList.remove('hidden');};
-  img.alt='Photo of '+name;img.src=url;
+  img.onerror=nextPhoto;
+  img.alt='Photo of '+name;nextPhoto();
  }catch(e){/* Keep the restaurant name visible when photos are unavailable. */}
 }
 function openReveal(name,category){const map=$("revealMap");map.classList.toggle("hidden",category!=="out");map.href=mapURL(name,placeFor(name));updateRecipeReveal(name,category);$('revealName').textContent=name;$('revealCategory').textContent=category==='out'?'Eat Out':'Cook at home';$('revealMessage').textContent='';$('revealConfirm').disabled=false;$('revealConfirm').textContent='Confirm Dinner';$('dinnerReveal').classList.remove('hidden');document.body.classList.add('reveal-open');$('revealClose').focus();showMealPhoto(name,category)}
@@ -438,7 +441,7 @@ function drawShare(photo){
  g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,c.height);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
  const h=440,top=205;
  if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
- else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='100px system-ui';g.fillText('🍽️',540,425);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,500)}
+ else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';if(shareState.category==='out'){g.lineWidth=9;g.strokeStyle='#176e4c';g.beginPath();g.arc(540,365,78,0,Math.PI*2);g.stroke();g.beginPath();g.arc(540,365,55,0,Math.PI*2);g.stroke();g.beginPath();for(const x of [420,434,448]){g.moveTo(x,295);g.lineTo(x,350)}g.moveTo(420,350);g.quadraticCurveTo(434,375,448,350);g.moveTo(434,365);g.lineTo(434,435);g.moveTo(650,295);g.quadraticCurveTo(620,345,650,375);g.lineTo(650,435);g.stroke();g.font='bold 46px system-ui';g.fillText('We’re dining out!',540,520);g.font='30px system-ui';g.fillText('Tonight’s restaurant pick',540,570);}else{g.font='100px system-ui';g.fillText('🍽️',540,425);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,500)}}
  if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);}
  g.fillStyle='#175a40';g.font=`bold ${size}px system-ui`;lines.forEach((l,i)=>g.fillText(l,540,y+i*step));
  g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
@@ -450,7 +453,7 @@ async function openShare(name,actual,category){
  $('shareStatus').textContent=actual?'Choose or take a photo of your actual dinner.':'Preview your dinner announcement.';
  const buttons=[$('shareSend'),$('shareSave')];buttons.forEach(b=>b.disabled=false);drawShare(null);$('shareDialog').showModal();
  if(actual)return;
- if(category==='out'){$('sharePhoto').classList.remove('hidden');$('shareStatus').textContent='Share this restaurant card or choose your own photo.';return;}
+ if(category==='out'){$('sharePhoto').classList.remove('hidden');$('shareStatus').textContent='Share your restaurant announcement or choose your own photo. Google Maps photos are not exported.';return;}
  buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
  let img=null,credit='';
  try{
