@@ -400,25 +400,41 @@ function rememberPlace(name){const k=name.trim().toLowerCase(),id=temporarySearc
 function mapURL(name,id){const p=new URLSearchParams({api:'1',destination:name});if(id)p.set('destination_place_id',id);return 'https://www.google.com/maps/dir/?'+p.toString()}
 function historyOut(x){return x.category==='out'||(!x.category&&restaurants.includes(x.name)&&!meals.includes(x.name))}
 let shareState=null,shareVersion=0;
-function drawShare(photo){const c=$('shareCanvas'),g=c.getContext('2d');g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,1080);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);if(photo){const scale=Math.max(960/photo.width,480/photo.height);g.save();g.beginPath();g.rect(60,205,960,480);g.clip();g.drawImage(photo,540-photo.width*scale/2,445-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();if(shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,715,960)}}else{g.fillStyle='#e9f3e9';g.fillRect(60,205,960,480);g.fillStyle='#176e4c';g.font='bold 100px system-ui';g.fillText('4Dnnr',540,475)}g.fillStyle='#175a40';g.font='bold 52px system-ui';const words=shareState.name.split(/\s+/);let lines=[''];for(const w of words){let i=lines.length-1;if(g.measureText(lines[i]+' '+w).width>960&&lines[i])lines.push(w);else lines[i]+=(lines[i]?' ':'')+w}lines.slice(0,3).forEach((l,i)=>g.fillText(l,540,750+i*56,960));g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,945);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,995);g.font='26px system-ui';g.fillText('jriba10.github.io',540,1040)}
-function openShare(name,actual,category){
+function drawShare(photo){
+ const c=$('shareCanvas'),g=c.getContext('2d');c.width=1080;c.height=1080;
+ g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,1080);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
+ const h=510,top=205;
+ if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
+ else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='bold 100px system-ui';g.fillText('4Dnnr',540,490)}
+ let y=top+h+55;
+ if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);y+=30;}
+ g.fillStyle='#175a40';let size=52,lines;
+ do{g.font=`bold ${size}px system-ui`;lines=[''];for(const w of shareState.name.split(/\s+/)){let i=lines.length-1;if(g.measureText(lines[i]+' '+w).width>960&&lines[i])lines.push(w);else lines[i]+=(lines[i]?' ':'')+w}if(lines.length<=2||size<=28)break;size-=4;}while(true);
+ const step=size+7;lines.forEach((l,i)=>g.fillText(l,540,y+i*step,960));
+ const footer=y+(lines.length-1)*step+65;g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
+}
+function loadShareImage(src,remote){return new Promise(resolve=>{const img=new Image();if(remote)img.crossOrigin='anonymous';let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>finish(null),8000);img.onload=()=>{try{const test=document.createElement('canvas');test.width=test.height=1;const ctx=test.getContext('2d');ctx.drawImage(img,0,0,1,1);ctx.getImageData(0,0,1,1);finish(img)}catch{finish(null)}};img.onerror=()=>finish(null);img.src=src;})}
+async function openShare(name,actual,category){
  const version=++shareVersion;shareState={name,actual,category,credit:''};
  $('sharePhoto').value='';$('sharePhoto').classList.toggle('hidden',!actual);
  $('shareStatus').textContent=actual?'Choose or take a photo of your actual dinner.':'Preview your dinner announcement.';
- $('shareSend').disabled=false;$('shareSave').disabled=false;drawShare(null);$('shareDialog').showModal();
+ const buttons=[$('shareSend'),$('shareSave')];buttons.forEach(b=>b.disabled=false);drawShare(null);$('shareDialog').showModal();
  if(actual)return;
  if(category==='out'){$('shareStatus').textContent='Restaurant photos from Google Maps cannot be exported. Your branded card is ready.';return;}
- const reveal=$('revealImage');
- const src=(!$('revealImage').classList.contains('hidden')&&reveal.complete&&reveal.naturalWidth)?reveal.src:(customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)]);
- if(!src)return;
- const local=/^data:image\//i.test(src);let credit='';
- if(!local){try{const u=new URL(src);if(u.hostname!=='images.unsplash.com'){$('shareStatus').textContent='This photo is not cleared for export. Your branded card is ready.';return;}credit=$('restaurantPhotoCredit').textContent;}catch{return;}}
- const img=new Image();if(!local)img.crossOrigin='anonymous';
- const buttons=[$('shareSend'),$('shareSave')];buttons.forEach(b=>b.disabled=true);
- $('shareStatus').textContent='Preparing your dinner photo…';
- let finished=false;const finish=(ok)=>{if(finished)return;finished=true;clearTimeout(timer);if(version!==shareVersion)return;buttons.forEach(b=>b.disabled=false);if(ok){shareState.credit=credit;drawShare(img);$('shareStatus').textContent='Preview your dinner announcement.';}else{$('shareStatus').textContent='Photo unavailable for sharing. Your branded card is ready.';}};
- const timer=setTimeout(()=>finish(false),8000);
- img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src=src;
+ buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
+ let img=null,credit='';
+ try{
+ const local=customPhotos[name]||bundledMealPhotos[defaults.indexOf(name)];
+ if(local&&/^data:image\//i.test(local))img=await loadShareImage(local,false);
+ if(!img&&version===shareVersion){
+ const photo=await fetchUnsplashMeal(name);
+ if(photo&&version===shareVersion){img=await loadShareImage(photo.image,true);if(img)credit='Photo by '+photo.photographer+' on Unsplash';}
+ }
+ }catch{}
+ if(version!==shareVersion)return;
+ buttons.forEach(b=>b.disabled=false);
+ if(img){shareState.credit=credit;drawShare(img);$('shareStatus').textContent='Preview your dinner announcement.';}
+ else $('shareStatus').textContent='No exportable photo is available. Your branded card is ready.';
 }
 $('sharePick').onclick=()=>openShare($('revealName').textContent,false,selectedCategory);
 $('dinnerHistory').addEventListener('click',e=>{const b=e.target.closest('[data-share-history]');if(b){const x=dinnerHistory[Number(b.dataset.shareHistory)];if(x)openShare(x.name,true,x.category)}});
