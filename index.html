@@ -265,7 +265,7 @@ function spin(){if(spinning)return;const choices=[...(mode!=='out'?meals.map(nam
 const premiumDialog=document.createElement('dialog');
 premiumDialog.id='premiumDialog';
 premiumDialog.setAttribute('aria-label','4Dnnr Premium and Family Vote');
-premiumDialog.style.cssText='width:min(100%,430px);max-width:100%;max-height:94dvh;padding:0;border:none;border-radius:26px;background:#e8efe6;overscroll-behavior:contain;overflow:auto';
+premiumDialog.style.cssText='width:min(100%,430px);max-width:100%;max-height:calc(100dvh - 12px);padding:0;border:none;border-radius:26px;background:#e8efe6;overscroll-behavior:contain;overflow:auto';
 document.body.append(premiumDialog);
 const premiumUI=document.createElement('div');
 premiumDialog.append(premiumUI);
@@ -274,6 +274,30 @@ premiumRoot.innerHTML=`<style>
 *{box-sizing:border-box}:host{display:block;margin:0;background:#e8efe6;color:#163e2e;font:15px -apple-system,Inter,Arial,sans-serif;padding:10px}main{background:white;margin:auto;max-width:410px;border-radius:26px;box-shadow:0 6px 25px #133c2510;padding:14px;text-align:center}header{display:flex;align-items:center;gap:10px;padding:0 4px 11px;color:#137444;font-size:28px;font-weight:850;letter-spacing:-1.5px}header span{background:#fff1d1;color:#824e05;font-size:11px;letter-spacing:1.3px;border-radius:30px;padding:6px 10px;display:flex;align-items:center;gap:6px}button,select{font:inherit;color:inherit;border:0;cursor:pointer;background:none;font-weight:700;min-height:44px}header button{margin-left:auto;font-size:26px;color:#648071;width:44px}article{background:#06573e;color:#fffdf1;border-radius:19px;padding:12px 12px 19px}h1{font-size:27px;line-height:1.12;letter-spacing:-.95px;margin:9px 0;font-weight:820}p{margin:7px auto 0;line-height:1.45;max-width:305px;font-size:14px;color:#597265}article p{text-align:center;font-size:clamp(12px,3.8vw,14px);color:#e0f1e5}.art{display:flex;align-items:center;justify-content:center;gap:6px;height:109px;background:radial-gradient(circle,#217653,transparent 70%)}.art i{background:#fff8e6;border-radius:17px;display:grid;place-items:center;width:61px;height:57px;font:32px "Apple Color Emoji","Noto Color Emoji";position:relative;transform:rotate(-12deg);box-shadow:0 5px #003f2c66}.art i:last-child{transform:rotate(12deg)}.art i:nth-child(2){transform:translateY(-7px);font-size:43px;width:81px;height:78px;border:3px solid #ffb444;background:#fffdf6}.art i:nth-child(2):after{content:"✓";font:bold 20px Arial;background:#ffb444;color:#124531;position:absolute;bottom:-17px;width:28px;line-height:28px;border-radius:50%;border:2px solid white}.art:before,.art:after{content:"✦";color:#ffb94d;font-size:23px;transform:translate(-4px,-27px)}.art:after{transform:translate(4px,24px)}ul{list-style:none;padding:0 7px;text-align:left;margin:18px 0}li{display:flex;align-items:center;gap:12px;margin:14px 0;letter-spacing:-.3px;font-weight:720}li svg{width:40px;height:40px;background:#edf6eb;padding:9px;flex-shrink:0;fill:none;stroke:#14764b;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;border-radius:13px}small{display:block;font-weight:450;font-size:13px;letter-spacing:-.15px;color:#546e60;margin-top:3px}.price{border-top:1px solid #dfebdf;padding:12px 0 5px;font-size:14px;font-weight:600}.price b{font-size:33px;letter-spacing:-1.5px;color:#08633f}.price div{margin-top:3px}.go,.alt,select{display:block;width:100%;border-radius:15px;padding:15px 6px;margin:10px 0 0;font-size:16px;background:#177e4e;color:white}.alt,select{background:#eaf3e9;color:#155939}footer{font-size:12px;color:#597265}section:not(#offer){padding:30px 6px}section:not(#offer) p{margin-bottom:25px}.pizza{font-size:74px}button:active{transform:scale(.97)}[hidden]{display:none}
 [hidden]{display:none!important}input{font:inherit;border:1px solid #b6cebc;border-radius:12px;padding:12px;width:100%;margin:7px 0 14px}h1{overflow-wrap:anywhere}select{margin-bottom:14px}button:focus-visible{outline:3px solid #ed9c28} 
 @media(max-height:920px){li{margin:10px 0}ul{margin:12px 0}header{padding-bottom:4px}.art{height:98px}article{padding-bottom:14px}.price{padding:7px 0 0}.go,.alt{padding:13px 6px}}
+
+:host(.compact){padding:5px}
+.compactBody{padding:3px 11px 10px}
+.compactBody header{padding:0 0 2px 4px;font-size:24px}
+.compactBody article{padding:7px 6px 9px}
+.compactBody .art{height:65px;transform:scale(.66)}
+.compactBody h1{font-size:23px;margin:5px 0;letter-spacing:-.7px}
+.compactBody article p{line-height:1.24;margin-top:4px}
+.compactBody ul{margin:9px 0;padding:0 4px}
+.compactBody li{margin:6px 0;gap:9px;font-size:14px;line-height:1.16}
+.compactBody li svg{width:33px;height:33px;padding:6px;border-radius:10px}
+.compactBody small{margin-top:1px}
+.compactBody .price{padding:4px 0 0}
+.compactBody .price b{font-size:27px}
+.compactBody .price div{margin:0}
+.compactBody .go,.compactBody .alt{margin-top:6px;padding:9px 4px}
+.compactBody input,.compactBody select{font-size:16px}
+.shortBody .art{height:47px;transform:scale(.48)}
+.shortBody li{margin:4px 0}
+.shortBody ul{margin:6px 0}
+.shortBody li:first-child small,.shortBody li:nth-child(2) small{display:none}
+.shortBody li:nth-child(-n+2) svg{height:26px;width:33px;padding:3px}
+.shortBody h1{font-size:21px}.shortBody.minimal .art{display:none}
+@media(max-width:350px){header span{font-size:10px;padding:5px}header{gap:5px}.compactBody small{font-size:12px}}
 </style>
 <main>
 <header>4Dnnr<span id=badge><svg width=16 height=14 viewBox="0 0 22 18"><path fill="#e29a1e" d="M1 3l5 4L11 0l5 7 5-4-3 10H4zM4 15h14v2H4z"/></svg>PREMIUM</span><button aria-label="Close" data-action="dismiss">×</button></header>
@@ -311,6 +335,22 @@ $('explorePremium').onclick=()=>votePage('offer');
 const offerHeading=premiumRoot.querySelector('article h1');
 const offerIntro=premiumRoot.querySelector('article p');
 const voteHeadline=offerHeading.innerHTML,voteIntro=offerIntro.innerHTML;
+function fitPremium(){
+ if(!premiumDialog.open)return;
+ const height=Math.floor(window.visualViewport?.height||window.innerHeight);
+ premiumDialog.style.maxHeight=Math.max(120,height-12)+'px';
+ const card=premiumRoot.querySelector('main');
+ premiumUI.classList.remove('compact');
+ card.classList.remove('compactBody','shortBody','minimal');
+ if(premiumUI.offsetHeight>height-12){
+  premiumUI.classList.add('compact');
+  card.classList.add('compactBody');
+  if(premiumUI.offsetHeight>height-12)card.classList.add('shortBody');
+  if(premiumUI.offsetHeight>height-12)card.classList.add('minimal');
+ }
+}
+window.addEventListener('resize',fitPremium);
+window.visualViewport?.addEventListener('resize',fitPremium);
 function votePage(page){
  const fromAccount=$('accountPanel').open;
  offerHeading.innerHTML=fromAccount?'More ways to plan<br>dinner together.':voteHeadline;
@@ -333,7 +373,11 @@ function votePage(page){
   premiumEl('previous').dataset.action=testingPremium()?'dismiss':'offer';
  }
  if(!premiumDialog.open)premiumDialog.showModal();
- premiumRoot.querySelector('header button').focus({preventScroll:true});
+ fitPremium();
+ const mainCard=premiumRoot.querySelector('main');
+ mainCard.tabIndex=-1;
+ mainCard.style.outline='none';
+ mainCard.focus({preventScroll:true});
  premiumDialog.scrollTop=0;
 }
 premiumRoot.addEventListener('click',e=>{
