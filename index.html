@@ -441,19 +441,43 @@ function rememberPlace(name){const k=name.trim().toLowerCase(),id=temporarySearc
 function mapURL(name,id){const p=new URLSearchParams({api:'1',destination:name});if(id)p.set('destination_place_id',id);return 'https://www.google.com/maps/dir/?'+p.toString()}
 function historyOut(x){return x.category==='out'||(!x.category&&restaurants.includes(x.name)&&!meals.includes(x.name))}
 let shareState=null,shareVersion=0;
+function shareWrap(g,name,width){
+ const lines=[];let line='';
+ for(const word of String(name).trim().split(/\s+/)){
+  if(line&&g.measureText(line+' '+word).width>width){lines.push(line);line='';}
+  for(const ch of Array.from((line?' ':'')+word)){if(line&&g.measureText(line+ch).width>width){lines.push(line.trim());line='';}line+=ch;}
+ }if(line.trim())lines.push(line.trim());return lines;
+}
 function drawShare(photo){
  const c=$('shareCanvas'),g=c.getContext('2d');c.width=1080;
- const size=52,step=62,lines=[];g.font=`bold ${size}px system-ui`;
- let line='';for(const word of shareState.name.trim().split(/\s+/)){if(line&&g.measureText(line+' '+word).width>960){lines.push(line);line='';}for(const ch of (line?' '+word:word)){if(line&&g.measureText(line+ch).width>960){lines.push(line.trim());line='';}line+=ch;}}if(line)lines.push(line.trim());
- const y=710+(photo&&shareState.credit?36:0),footer=y+(lines.length-1)*step+76;
- c.height=footer+116;
- g.fillStyle='#f7f8f1';g.fillRect(0,0,1080,c.height);g.textAlign='center';g.fillStyle='#176e4c';g.font='bold 90px system-ui';g.fillText('4Dnnr',540,105);g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
- const h=440,top=205;
- if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
- else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';if(shareState.category==='out'){const gradient=g.createLinearGradient(60,205,1020,645);gradient.addColorStop(0,'#104c38');gradient.addColorStop(1,'#218354');g.fillStyle=gradient;g.fillRect(60,top,960,h);g.strokeStyle='#f4a34b';g.lineWidth=3;g.strokeRect(78,top+18,924,h-36);g.strokeStyle='#fff8e9';g.lineWidth=7;g.beginPath();g.arc(540,350,82,0,Math.PI*2);g.stroke();g.beginPath();g.arc(540,350,60,0,Math.PI*2);g.stroke();g.beginPath();for(const x of [414,428,442]){g.moveTo(x,280);g.lineTo(x,335)}g.moveTo(414,335);g.quadraticCurveTo(428,360,442,335);g.moveTo(428,350);g.lineTo(428,423);g.moveTo(652,280);g.quadraticCurveTo(620,330,652,365);g.lineTo(652,423);g.stroke();g.fillStyle='#fff8e9';g.font='bold 55px system-ui';g.fillText('We’re dining out!',540,525);g.fillStyle='#ffd29a';g.font='bold 28px system-ui';g.fillText(shareState.actual?'DINNER MEMORIES':'TONIGHT’S RESTAURANT PICK',540,580);}else{g.font='100px system-ui';g.fillText('🍽️',540,425);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,500)}}
- if(photo&&shareState.credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+30,960);}
- g.fillStyle='#175a40';g.font=`bold ${size}px system-ui`;lines.forEach((l,i)=>g.fillText(l,540,y+i*step));
- g.fillStyle='#b85e12';g.font='bold 42px system-ui';g.fillText('From Tumbler to Table.',540,footer);g.fillStyle='#176e4c';g.font='32px system-ui';g.fillText('#Whats4Dnnr',540,footer+45);g.font='26px system-ui';g.fillText('jriba10.github.io',540,footer+82);
+ const restaurant=shareState.category==='out'&&!photo;
+ const size=restaurant?112:64;let font=size,lines;
+ do{g.font=`bold ${font}px system-ui`;lines=shareWrap(g,shareState.name,restaurant?850:940);if(lines.length<=3||font<=48)break;font-=4;}while(true);
+ const step=Math.ceil(font*1.16),nameHeight=lines.length*step;
+ const top=205,h=440,credit=photo&&shareState.credit?36:0;
+ const panelBottom=restaurant?Math.max(860,490+nameHeight+125):0;
+ const nameTop=restaurant?460:top+h+credit+42;
+ const footer=restaurant?panelBottom+100:nameTop+nameHeight+70;
+ c.height=Math.max(1080,footer+65);
+ function rounded(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+ g.fillStyle='#f7f5e9';g.fillRect(0,0,1080,c.height);g.textAlign='center';g.textBaseline='middle';
+ g.strokeStyle='#176e4c';g.lineWidth=7;rounded(7,7,1066,c.height-14,48);g.stroke();
+ g.fillStyle='#176e4c';g.font='bold 116px system-ui';g.fillText('4Dnnr',540,110);
+ if(restaurant){
+  g.fillStyle='#07563c';rounded(35,190,1010,panelBottom-190,42);g.fill();g.strokeStyle='#ed8b25';g.lineWidth=8;rounded(53,208,974,panelBottom-226,30);g.stroke();
+  g.save();g.translate(540,325);g.scale(.82,.82);g.strokeStyle='#fff9ed';g.lineWidth=8;g.lineCap='round';g.lineJoin='round';
+  for(const r of [76,57]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
+  g.beginPath();for(const x of [-133,-118,-103]){g.moveTo(x,-70);g.lineTo(x,-20);}g.moveTo(-133,-20);g.quadraticCurveTo(-118,8,-103,-20);g.moveTo(-118,-5);g.lineTo(-118,76);g.moveTo(130,-70);g.quadraticCurveTo(100,-40,110,12);g.lineTo(130,12);g.lineTo(130,76);g.closePath();g.stroke();g.restore();
+  g.fillStyle='#fff9ed';g.font=`bold ${font}px system-ui`;lines.forEach((l,i)=>g.fillText(l,540,nameTop+step*(i+.5)));
+  g.font='bold 53px system-ui';g.fillText(shareState.actual?'Dinner memories':'We’re eating out!',540,panelBottom-80);
+ }else{
+  g.font='bold 38px system-ui';g.fillText(shareState.actual?'My dinner':'Tonight’s pick',540,170);
+  if(photo){const scale=Math.max(960/photo.width,h/photo.height);g.save();g.beginPath();g.rect(60,top,960,h);g.clip();g.drawImage(photo,540-photo.width*scale/2,top+h/2-photo.height*scale/2,photo.width*scale,photo.height*scale);g.restore();}
+  else{g.fillStyle='#e9f3e9';g.fillRect(60,top,960,h);g.fillStyle='#176e4c';g.font='100px system-ui';g.fillText('🍽️',540,390);g.font='bold 38px system-ui';g.fillText('Dinner is decided!',540,510);}
+  if(credit){g.fillStyle='#175a40';g.font='24px system-ui';g.fillText(shareState.credit,540,top+h+20,960);}
+  g.fillStyle='#175a40';g.font=`bold ${font}px system-ui`;lines.forEach((l,i)=>g.fillText(l,540,nameTop+step*(i+.5)));
+ }
+ g.fillStyle='#176e4c';g.font='bold 55px system-ui';g.fillText('#Whats4Dnnr',540,footer);
 }
 function loadShareImage(src,remote){return new Promise(resolve=>{const img=new Image();if(remote)img.crossOrigin='anonymous';let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>finish(null),8000);img.onload=()=>{try{const test=document.createElement('canvas');test.width=test.height=1;const ctx=test.getContext('2d');ctx.drawImage(img,0,0,1,1);ctx.getImageData(0,0,1,1);finish(img)}catch{finish(null)}};img.onerror=()=>finish(null);img.src=src;})}
 async function openShare(name,actual,category){
@@ -462,7 +486,7 @@ async function openShare(name,actual,category){
  $('shareStatus').textContent=actual?'Choose or take a photo of your actual dinner.':'Preview your dinner announcement.';
  const buttons=[$('shareSend'),$('shareSave')];buttons.forEach(b=>b.disabled=false);drawShare(null);$('shareDialog').showModal();
  if(actual)return;
- if(category==='out'){$('sharePhotoButton').classList.remove('hidden');$('shareStatus').textContent='Share tonight’s restaurant pick or add your own photo.';return;}
+ if(category==='out'){return;}
  buttons.forEach(b=>b.disabled=true);$('shareStatus').textContent='Preparing your dinner photo…';
  let img=null,credit='';
  try{
@@ -475,10 +499,10 @@ async function openShare(name,actual,category){
  if(version!==shareVersion)return;
  buttons.forEach(b=>b.disabled=false);
  if(img){shareState.credit=credit;drawShare(img);$('shareStatus').textContent='Preview your dinner announcement.';}
- else { $('sharePhotoButton').classList.remove('hidden'); $('shareStatus').textContent='No shareable meal photo was found. Share this card or choose your own photo.'; }
+ else { $('shareStatus').textContent='Preview your dinner announcement.'; }
 }
 $('sharePick').onclick=()=>openShare($('revealName').textContent,false,selectedCategory);
-$('dinnerHistory').addEventListener('click',e=>{const b=e.target.closest('[data-share-history]');if(b){const x=dinnerHistory[Number(b.dataset.shareHistory)];if(x)openShare(x.name,true,x.category)}});
+$('dinnerHistory').addEventListener('click',e=>{const b=e.target.closest('[data-share-history]');if(b){const x=dinnerHistory[Number(b.dataset.shareHistory)];if(x)openShare(x.name,true,historyOut(x)?'out':x.category)}});
 $('sharePhotoButton').onclick=()=>$('sharePhoto').click();
 $('sharePhoto').onchange=()=>{const f=$('sharePhoto').files?.[0];if(!f)return;const version=++shareVersion,url=URL.createObjectURL(f),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(version===shareVersion){shareState.credit='';drawShare(img);$('sharePhotoButton').textContent='📷 Change Photo';$('shareStatus').textContent='Your photo is ready to share.'}};img.onerror=()=>{URL.revokeObjectURL(url);$('shareStatus').textContent='Unable to read this photo. Try a JPEG or PNG.'};img.src=url};
 $('shareClose').onclick=()=>{$('shareDialog').close()};$('shareDialog').addEventListener('close',()=>{shareVersion++;$('shareSend').disabled=false;$('shareSave').disabled=false});
