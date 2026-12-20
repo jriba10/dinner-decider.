@@ -702,9 +702,17 @@ function loadGoogleMaps(key){
  return googleMapsLoader;
 }
 // Checkboxes reflect permanent favorites; search results remain temporary.
+function refreshRestaurantSourceStatus(){
+ const label={saved:'Saved Only',nearby:'Nearby Only',both:'Both'}[restaurantSource];
+ const count=restaurantPool().length;
+ $('restaurantSourceHint').textContent=label+' — '+count+' eligible restaurant'+(count===1?'':'s')+'.'+(!temporarySearch&&restaurantPreference&&restaurantPreference!=='saved'?' Your preference is remembered for your next nearby search.':'');
+ if(temporarySearch){$('zipStatus').textContent=temporarySearch.names.length+' restaurant names found near '+(temporarySearch.label||temporarySearch.zip)+'. '+label+' is selected. Unsaved restaurants are temporary.'+(temporarySearch.partial?' Some search methods were unavailable.':'')+' '+searches()+' of '+searchLimit()+' searches used this month.';}
+ $('quickStatus').textContent=$('zipStatus').textContent;
+}
 function renderSearchResults(){
  const panel=$('searchPanel'),names=temporarySearch?.names||[];
  panel.classList.toggle('hidden',!temporarySearch);$('restaurantSource').options[0].disabled=!temporarySearch;$('restaurantSource').options[2].disabled=!temporarySearch;$('restaurantSource').value=restaurantSource;$('restaurantSourceHint').textContent=temporarySearch?'Controls which restaurants enter the tumbler.':restaurantPreference&&restaurantPreference!=='saved'?'Using saved restaurants until your next nearby search. Your preference is remembered.':'Search nearby restaurants to enable all three choices.';
+ refreshRestaurantSourceStatus();
  if(!temporarySearch)return;
  $('searchHeading').textContent=names.length+' results near '+(temporarySearch.label||temporarySearch.zip);
  const saved=new Set(restaurants.map(n=>n.trim().toLocaleLowerCase()));
@@ -786,10 +794,9 @@ $('findNearby').onclick=async()=>{
   const placeIds=new Map();for(const [id,name] of found){if(!placeIds.has(name.toLowerCase()))placeIds.set(name.toLowerCase(),id)}
   if(!names.length){analyticsTrack('nearby_search_result',{outcome:'empty',result_count:0});status.textContent='No restaurants found. This search didn’t count.';backup.classList.remove('hidden');return}
   save('searchCount',{month:monthKey(),used:searches()+1});usage();
-  temporarySearch={zip,label,names,placeIds,updated:Date.now()};restaurantSource=restaurantPreference||"nearby";analyticsTrack('nearby_search_result',{outcome:errors.length?'partial':'success',result_count:names.length});
+  temporarySearch={zip,label,names,placeIds,partial:errors.length>0,updated:Date.now()};restaurantSource=restaurantPreference||"nearby";analyticsTrack('nearby_search_result',{outcome:errors.length?'partial':'success',result_count:names.length});
   renderSearchResults();
-  status.textContent=names.length+' restaurant names found near '+label+'. '+$('restaurantSource').selectedOptions[0].text+' is selected. Unsaved restaurants are temporary.'+(errors.length?' Some search methods were unavailable.':'');
-  status.textContent+=' '+searches()+' of '+searchLimit()+' searches used this month.';
+  refreshRestaurantSourceStatus();
  }catch(err){
   analyticsTrack('nearby_search_result',{outcome:'failed'});status.textContent='Google restaurant search failed: '+(err.message||'Unknown error')+'. Check that Maps JavaScript API and Places API (New) are enabled, billing is active, and the key permits this website. Your saved restaurants are safe.';
   backup.classList.remove('hidden');
@@ -950,7 +957,7 @@ if(proposal?.status==='confirmed'){proposal=null;save('proposal',null)}renderLis
 setInterval(renderRotation,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderRotation()}});
 
-$('quickZip').addEventListener('input',()=>{$('zip').value=$('quickZip').value});$('zip').addEventListener('input',()=>{$('quickZip').value=$('zip').value});$('quickFind').onclick=()=>{if(spinning)return;$('zip').value=$('quickZip').value;$('findNearby').click()};$('quickZip').onkeydown=e=>{if(e.key==='Enter')$('quickFind').click()};new MutationObserver(()=>{$('quickStatus').textContent=$('zipStatus').textContent;$('quickFind').disabled=$('findNearby').disabled||spinning}).observe($('zipStatus'),{childList:true,characterData:true,subtree:true});$('restaurantSource').onchange=()=>{if(spinning){$('restaurantSource').value=restaurantSource;return}restaurantSource=$('restaurantSource').value;restaurantPreference=restaurantSource;save('restaurantSource',restaurantPreference);selected=null;selectedCategory=null;$('picked').textContent='';resetDirectActions();showWheel('')};renderSearchResults();$('quickSearch').classList.toggle('hidden',mode==='cook');
+$('quickZip').addEventListener('input',()=>{$('zip').value=$('quickZip').value});$('zip').addEventListener('input',()=>{$('quickZip').value=$('zip').value});$('quickFind').onclick=()=>{if(spinning)return;$('zip').value=$('quickZip').value;$('findNearby').click()};$('quickZip').onkeydown=e=>{if(e.key==='Enter')$('quickFind').click()};new MutationObserver(()=>{$('quickStatus').textContent=$('zipStatus').textContent;$('quickFind').disabled=$('findNearby').disabled||spinning}).observe($('zipStatus'),{childList:true,characterData:true,subtree:true});$('restaurantSource').onchange=()=>{if(spinning){$('restaurantSource').value=restaurantSource;return}restaurantSource=$('restaurantSource').value;restaurantPreference=restaurantSource;save('restaurantSource',restaurantPreference);refreshRestaurantSourceStatus();if(mode!=='cook'){selected=null;selectedCategory=null;$('picked').textContent='';resetDirectActions();closeReveal();hideMealPhoto();showWheel('');$('wheelStatus').textContent=mode==='out'&&!restaurantPool().length?'Add restaurants below to get started.':'Ready when you are!'}};renderSearchResults();$('quickSearch').classList.toggle('hidden',mode==='cook');
 </script><script type="module">
 const el=id=>document.getElementById(id);
 el('profileIcon').onclick=()=>el('accountPanel').showModal();
