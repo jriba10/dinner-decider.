@@ -297,10 +297,10 @@ async function showRestaurantPhoto(name,request){
   await loadGoogleMaps(key);if(!current())return;
   const {Place}=await google.maps.importLibrary('places');if(!current())return;
   const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const id=placeFor(name);
+  const id=selectedRestaurantPlaceId;
   let place=id?new Place({id}):null;
   if(!place){
-   const zip=temporarySearch?.zip||$('quickZip').value.trim()||$('zip').value.trim();
+   const zip=''; // Never bias a saved restaurant toward an unrelated temporary ZIP.
    const query=name+' restaurant'+(/^\d{5}$/.test(zip)?' near '+zip+', USA':'');
    const result=await Place.searchByText({textQuery:query,fields:['id','displayName'],maxResultCount:5});
    if(!current())return;
@@ -334,7 +334,7 @@ function syncPageLock(){
 }
 const lockObserver=new MutationObserver(syncPageLock);
 lockObserver.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-function openReveal(name,category){const map=$("revealMap");map.classList.toggle("hidden",category!=="out");map.href=mapURL(name,placeFor(name));updateRecipeReveal(name,category);$('revealName').textContent=name;$('revealCategory').textContent=category==='out'?'Eat Out':'Cook at home';$('revealMessage').textContent='';$('revealConfirm').disabled=false;$('revealConfirm').textContent='Confirm Dinner';$('dinnerReveal').classList.remove('hidden');document.body.classList.add('reveal-open');syncPageLock();$('dinnerReveal').scrollTop=0;$('revealClose').focus({preventScroll:true});showMealPhoto(name,category)}
+function openReveal(name,category){const map=$("revealMap");map.classList.toggle("hidden",category!=="out");map.href=mapURL(name,selectedRestaurantPlaceId);updateRecipeReveal(name,category);$('revealName').textContent=name;$('revealCategory').textContent=category==='out'?'Eat Out':'Cook at home';$('revealMessage').textContent='';$('revealConfirm').disabled=false;$('revealConfirm').textContent='Confirm Dinner';$('dinnerReveal').classList.remove('hidden');document.body.classList.add('reveal-open');syncPageLock();$('dinnerReveal').scrollTop=0;$('revealClose').focus({preventScroll:true});showMealPhoto(name,category)}
 function closeReveal(){$('dinnerReveal').classList.add('hidden');document.body.classList.remove('reveal-open');syncPageLock();hideMealPhoto()}
 $('revealAddPhoto').onclick=()=>{
  const i=meals.indexOf($('revealName').textContent);
@@ -344,21 +344,27 @@ $('revealAddPhoto').onclick=()=>{
 $('revealClose').onclick=closeReveal;
 $('dinnerReveal').addEventListener('click',e=>{if(e.target===$('dinnerReveal'))closeReveal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('premiumDialog').open&&!$('shareDialog').open&&!$('dinnerReveal').classList.contains('hidden'))closeReveal()});
-$('revealConfirm').onclick=()=>{if(!selected||spinning)return;const dinner=selected;recordDinner(dinner,selectedCategory);$('revealMessage').textContent='✓ '+dinner+' saved to Recent Dinner History.';$('revealConfirm').disabled=true;$('revealConfirm').textContent='Dinner Confirmed';closeReveal();$('directDinnerActions').classList.add('hidden');flashConfirmed();selected=null;selectedCategory=null};
+$('revealConfirm').onclick=()=>{if(!selected||spinning)return;const dinner=selected;recordDinner(dinner,selectedCategory,selectedRestaurantPlaceId);$('revealMessage').textContent='✓ '+dinner+' saved to Recent Dinner History.';$('revealConfirm').disabled=true;$('revealConfirm').textContent='Dinner Confirmed';closeReveal();$('directDinnerActions').classList.add('hidden');flashConfirmed();selected=null;selectedCategory=null};
 $('revealAgain').onclick=()=>{closeReveal();if(!spinning)spin('reroll')};
 
 let confirmationTimer;function flashConfirmed(){clearTimeout(confirmationTimer);$('directDinnerStatus').textContent='✓ Dinner confirmed!';confirmationTimer=setTimeout(()=>{$('directDinnerStatus').textContent=''},2500)}function resetDirectActions(){ $('confirmedShareActions').classList.add('hidden');$('directDinnerActions').classList.add('hidden');$('directDinnerStatus').textContent=''; }
-$('directConfirm').onclick=()=>{if(!selected||spinning)return;const dinner=selected;recordDinner(dinner,selectedCategory);$('directDinnerActions').classList.add('hidden');flashConfirmed();selected=null;selectedCategory=null;};
+$('directConfirm').onclick=()=>{if(!selected||spinning)return;const dinner=selected;recordDinner(dinner,selectedCategory,selectedRestaurantPlaceId);$('directDinnerActions').classList.add('hidden');flashConfirmed();selected=null;selectedCategory=null;};
 $('directAgain').onclick=()=>{if(!spinning)spin('reroll')};
 
 function displayProfile(){$('profileName').value=person;$('voterName').value=person;$('currentPerson').textContent=person?'Voting as '+person:'Complete your profile to vote';$('profileStatus').textContent=person?'Saved as '+person:''}
 function usePerson(){if(profile?.name){person=profile.name;displayProfile();return true}if(!$('accountPanel').open)$('accountPanel').showModal();$('profileSettings').open=true;$('profileStatus').textContent='Save your profile to propose dinner or vote.';$('profilePanel').scrollIntoView({behavior:'smooth',block:'center'});$('profileName').focus();return false}
 $('profileForm').onsubmit=e=>{e.preventDefault();const name=$('profileName').value.trim();if(!name)return;profile={id:profile?.id||crypto.randomUUID(),name:name.slice(0,40)};save('profile',profile);person=profile.name;displayProfile();renderVote();};displayProfile();
-let restaurantPreference=load("restaurantSource",null);if(!["saved","nearby","both"].includes(restaurantPreference))restaurantPreference=null;let restaurantSource="saved";function restaurantPool(){const seen=new Set();return (restaurantSource==="nearby"?(temporarySearch?.names||[]):restaurantSource==="saved"?restaurants:[...restaurants,...(temporarySearch?.names||[])]).filter(n=>{const k=n.trim().toLocaleLowerCase();if(seen.has(k))return false;seen.add(k);return true})}function pool(){return mode==='cook'?meals:mode==='out'?restaurantPool():[...meals,...restaurantPool()]}function setSlot(id,name){const el=$(id);let span=el.firstElementChild;if(!span){span=document.createElement('span');el.replaceChildren(span)}span.textContent=name;fitSlot(el)}function fitSlot(el){const span=el.firstElementChild;if(!span)return;let size=el.classList.contains('center')?21:17;span.style.fontSize=size+'px';while(size>8&&(span.scrollHeight>el.clientHeight-6||span.scrollWidth>span.clientWidth)){span.style.fontSize=(--size)+'px'}}window.addEventListener('resize',()=>document.querySelectorAll('.wheel .slot').forEach(fitSlot));function showWheel(name){const a=pool(),idx=a.indexOf(name);setSlot('slotMain',name||'Your dinner awaits');setSlot('slotPrev',a.length>1?a[(idx-1+a.length)%a.length]:'');setSlot('slotNext',a.length>1?a[(idx+1)%a.length]:'')}function setMode(m){mode=m;$("quickSearch").classList.toggle("hidden",m==="cook");save('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));selected=null;selectedCategory=null;$('picked').textContent='';resetDirectActions();closeReveal();showWheel('');$('wheelStatus').textContent=m==='out'&&!restaurantPool().length?'Add restaurants below to get started.':'Ready when you are!'}document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(!spinning){setMode(b.dataset.mode);analyticsTrack('dinner_mode',{dinner_mode:mode})}});
+let restaurantPreference=load("restaurantSource",null);if(!["saved","nearby","both"].includes(restaurantPreference))restaurantPreference=null;let restaurantSource="saved",selectedRestaurantPlaceId=null;function restaurantEntries(){
+ const ids=load('restaurantPlaceIds',{}), key=n=>n.trim().toLowerCase();
+ const saved=restaurants.map(name=>({name,placeId:ids[key(name)]||null,category:'out'}));
+ const nearby=(temporarySearch?.entries||[]).map(x=>({...x,category:'out'}));
+ const candidates=restaurantSource==='saved'?saved:restaurantSource==='nearby'?nearby:[...saved,...nearby];
+ const seen=new Set();return candidates.filter(x=>{const k=x.placeId?'id:'+x.placeId:'name:'+key(x.name);if(seen.has(k))return false;seen.add(k);return true});
+}function restaurantPool(){return restaurantEntries().map(x=>x.name)}function pool(){return mode==='cook'?meals:mode==='out'?restaurantPool():[...meals,...restaurantPool()]}function setSlot(id,name){const el=$(id);let span=el.firstElementChild;if(!span){span=document.createElement('span');el.replaceChildren(span)}span.textContent=name;fitSlot(el)}function fitSlot(el){const span=el.firstElementChild;if(!span)return;let size=el.classList.contains('center')?21:17;span.style.fontSize=size+'px';while(size>8&&(span.scrollHeight>el.clientHeight-6||span.scrollWidth>span.clientWidth)){span.style.fontSize=(--size)+'px'}}window.addEventListener('resize',()=>document.querySelectorAll('.wheel .slot').forEach(fitSlot));function showWheel(name){const a=pool(),idx=a.indexOf(name);setSlot('slotMain',name||'Your dinner awaits');setSlot('slotPrev',a.length>1?a[(idx-1+a.length)%a.length]:'');setSlot('slotNext',a.length>1?a[(idx+1)%a.length]:'')}function setMode(m){mode=m;$("quickSearch").classList.toggle("hidden",m==="cook");save('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));selected=null;selectedCategory=null;$('picked').textContent='';resetDirectActions();closeReveal();showWheel('');$('wheelStatus').textContent=m==='out'&&!restaurantPool().length?'Add restaurants below to get started.':'Ready when you are!'}document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(!spinning){setMode(b.dataset.mode);analyticsTrack('dinner_mode',{dinner_mode:mode})}});
 // Persistent category-wide shuffle cycles, shared by Cook and Surprise Me.
 // Store only final selections; animation frames never consume a choice.
 function shuffledChoice(mode,choices){
- const key=x=>x.name.trim().toLowerCase();
+ const key=x=>x.placeId?'place:'+x.placeId:x.name.trim().toLowerCase();
  const state=load('shuffleCyclesV2',{});
  const groups=['cook','out'].map(category=>{
   const unique=new Map(choices.filter(x=>x.category===category).map(x=>[key(x),x]));
@@ -379,7 +385,7 @@ function shuffledChoice(mode,choices){
  try{localStorage.setItem('dinner_shuffleCyclesV2',JSON.stringify(state))}catch(e){console.warn('Shuffle progress could not be saved',e)}
  return g.unique.get(k);
 }
-function spin(source='pick'){if(spinning)return;const spinSource=typeof source==='string'?source:'pick',spinMode=mode;const choices=[...(mode!=='out'?meals.map(name=>({name,category:'cook'})):[]),...(mode!=='cook'?restaurantPool().map(name=>({name,category:'out'})):[])];if(!choices.length){$('wheelStatus').textContent='Add some choices below first!';return}analyticsTrack('dinner_spin',{dinner_mode:spinMode,spin_source:spinSource});const result=shuffledChoice(mode,choices),surpriseCategory=result.category,a=choices.map(x=>x.name);spinning=true;$('spin').disabled=true;$('propose').disabled=true;$('picked').textContent='';resetDirectActions();hideMealPhoto();$('wheelStatus').textContent='Choosing dinner…';let count=0,total=24+Math.floor(Math.random()*9),delay=45;function step(){const pick=count===total-1?result.name:a[Math.floor(Math.random()*a.length)];showWheel(pick);count++;if(count<total){delay=45+Math.pow(count/total,3)*185;setTimeout(step,delay)}else{selected=pick;selectedCategory=surpriseCategory;spinning=false;$('spin').disabled=false;$('propose').disabled=false;$('picked').textContent=(selectedCategory==='out'?'🍽️ Eat Out: ':'🍳 Cook: ')+pick;$('wheelStatus').textContent='Dinner idea selected!';analyticsTrack('dinner_suggestion',{dinner_mode:spinMode,dinner_category:surpriseCategory,spin_source:spinSource,...analyticsMeal(pick,surpriseCategory)});openReveal(pick,surpriseCategory)}}step()}$('spin').onclick=spin;
+function spin(source='pick'){if(spinning||$('findNearby').disabled)return;const spinSource=typeof source==='string'?source:'pick',spinMode=mode;const choices=[...(mode!=='out'?meals.map(name=>({name,category:'cook'})):[]),...(mode!=='cook'?restaurantEntries():[])];if(!choices.length){$('wheelStatus').textContent='Add some choices below first!';return}analyticsTrack('dinner_spin',{dinner_mode:spinMode,spin_source:spinSource});const result=shuffledChoice(mode,choices),surpriseCategory=result.category,a=choices.map(x=>x.name);spinning=true;$('spin').disabled=true;$('propose').disabled=true;$('picked').textContent='';resetDirectActions();hideMealPhoto();$('wheelStatus').textContent='Choosing dinner…';let count=0,total=24+Math.floor(Math.random()*9),delay=45;function step(){const pick=count===total-1?result.name:a[Math.floor(Math.random()*a.length)];showWheel(pick);count++;if(count<total){delay=45+Math.pow(count/total,3)*185;setTimeout(step,delay)}else{selected=pick;selectedCategory=surpriseCategory;selectedRestaurantPlaceId=result.placeId||null;spinning=false;$('spin').disabled=false;$('propose').disabled=false;$('picked').textContent=(selectedCategory==='out'?'🍽️ Eat Out: ':'🍳 Cook: ')+pick;$('wheelStatus').textContent='Dinner idea selected!';analyticsTrack('dinner_suggestion',{dinner_mode:spinMode,dinner_category:surpriseCategory,spin_source:spinSource,...analyticsMeal(pick,surpriseCategory)});openReveal(pick,surpriseCategory)}}step()}$('spin').onclick=spin;
 const premiumDialog=document.createElement('dialog');
 premiumDialog.id='premiumDialog';
 premiumDialog.setAttribute('aria-label','4Dnnr Premium and Family Vote');
@@ -598,7 +604,7 @@ premiumEl('create').onsubmit=e=>{
    const nextProfile={id:profile?.id||crypto.randomUUID(),name};
    save('profile',nextProfile);profile=nextProfile;person=name;displayProfile();
   }
-  const next={proposedBy:profile.name,proposedById:profile.id,name:selected,category:selectedCategory,placeId:selectedCategory==='out'?placeFor(selected):null,status:'open',created:Date.now(),ends:mins?Date.now()+mins*60000:null,votes:{}};
+  const next={proposedBy:profile.name,proposedById:profile.id,name:selected,category:selectedCategory,placeId:selectedCategory==='out'?selectedRestaurantPlaceId:null,status:'open',created:Date.now(),ends:mins?Date.now()+mins*60000:null,votes:{}};
   save('voteWindow',mins);
   if(trial)save('freeVoteUsed',true);
   try{save('proposal',next)}catch(err){if(trial)localStorage.removeItem('dinner_freeVoteUsed');throw err}
@@ -668,7 +674,7 @@ function renderList(kind){
  $(id).querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>renameSaved(kind,Number(b.dataset.index)));
  $(id).querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>editRecipe(Number(b.dataset.recipe)));
  $(id).querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.photo),name=meals[i];if(!Object.prototype.hasOwnProperty.call(customPhotos,name)){uploadMealPhoto(i);return}const dialog=document.createElement('dialog');dialog.style.cssText='border:1px solid #dce5d8;border-radius:20px;padding:20px;width:min(85vw,360px);color:inherit;background:#fff';const heading=document.createElement('h3');heading.textContent='Photo for '+name;dialog.append(heading);const close=()=>dialog.close();for(const [label,action] of [['Change Photo',()=>{close();uploadMealPhoto(i)}],['Restore Default Photo',()=>{const previous=customPhotos[name];delete customPhotos[name];try{save('customPhotos',customPhotos)}catch(e){customPhotos[name]=previous;alert('Unable to remove photo.');return}photoCache.delete(name);close();renderList('meals')}],['Cancel',close]]){const button=document.createElement('button');button.type='button';button.className='secondary';button.style.cssText='display:block;width:100%;margin-top:10px';button.textContent=label;button.onclick=action;dialog.append(button)}dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal()});
- $(id).querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.index),old=a[index];if(kind==='meals'&&recipeLinks[old]&&!setRecipe(old,''))return;if(kind==='meals'&&customPhotos[old]){delete customPhotos[old];save('customPhotos',customPhotos)}a.splice(index,1);save(kind,a);if(kind==='restaurants')save('manualRestaurants',manualNames());renderList(kind);renderRotation();renderSearchResults();showWheel('')});
+ $(id).querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.index),old=a[index];if(kind==='meals'&&recipeLinks[old]&&!setRecipe(old,''))return;if(kind==='meals'&&customPhotos[old]){delete customPhotos[old];save('customPhotos',customPhotos)}a.splice(index,1);save(kind,a);if(kind==='restaurants'){forgetPlace(old);save('manualRestaurants',manualNames());}renderList(kind);renderRotation();renderSearchResults();showWheel('')});
 }
 function add(kind){const input=$(kind==='meals'?'newMeal':'newRestaurant'),name=input.value.trim(),a=kind==='meals'?meals:restaurants;if(!name)return;if(a.some(x=>x.toLowerCase()===name.toLowerCase())){input.value='';return}if(!testingPremium()){
  if(kind==='meals'&&!isBundled(name)&&customCount()>=10)return showPlan(kind);
@@ -720,28 +726,29 @@ function renderSearchResults(){
  $('saveAllResults').disabled=!names.some(n=>!saved.has(n.trim().toLocaleLowerCase()));
  }
 function updateSearchFavorite(name,checked){
+ if(spinning){renderSearchResults();return;} 
  const key=name.trim().toLocaleLowerCase();
  const next=checked?(restaurants.some(r=>r.trim().toLocaleLowerCase()===key)?restaurants.slice():[...restaurants,name]):restaurants.filter(r=>r.trim().toLocaleLowerCase()!==key);
  try{save('restaurants',next)}catch{renderSearchResults();$('zipStatus').textContent='Unable to save changes. Browser storage may be full.';return}
- if(checked&&next.length>restaurants.length)analyticsTrack('list_item_added',{item_kind:'nearby_restaurant'});restaurants=next;if(checked)rememberPlace(name);else save('manualRestaurants',manualNames());renderList('restaurants');renderSearchResults();
+ if(checked&&next.length>restaurants.length)analyticsTrack('list_item_added',{item_kind:'nearby_restaurant'});restaurants=next;if(checked)rememberPlace(name);else {forgetPlace(name);save('manualRestaurants',manualNames());}renderList('restaurants');renderSearchResults();
  $('zipStatus').textContent=name+(checked?' saved to My Restaurants.':' removed from My Restaurants.');
 }
 $('searchResultList').addEventListener('change',e=>{
  const el=e.target;if(!el.matches('[data-search-choice]'))return;
  const name=temporarySearch?.names?.[Number(el.dataset.searchChoice)];if(name)updateSearchFavorite(name,el.checked);
 });
-$('saveAllResults').onclick=()=>{
+$('saveAllResults').onclick=()=>{if(spinning)return;
  const existing=new Set(restaurants.map(r=>r.trim().toLocaleLowerCase()));const next=restaurants.slice();let added=0;
  for(const name of temporarySearch?.names||[]){const key=name.trim().toLocaleLowerCase();if(!existing.has(key)){next.push(name);existing.add(key);added++}}
  if(!added||!confirm('Save all '+added+' unsaved restaurants to My Restaurants?'))return;
  try{save('restaurants',next)}catch{$('zipStatus').textContent='Unable to save changes. Browser storage may be full.';return}
  restaurants=next;for(const name of temporarySearch?.names||[])rememberPlace(name);renderList('restaurants');renderSearchResults();$('zipStatus').textContent=added+' restaurant'+(added===1?'':'s')+' saved to My Restaurants.';
 };
-$('clearSearch').onclick=()=>{temporarySearch=null;restaurantSource='saved';$('zip').value='';$('quickZip').value='';renderSearchResults();$('zipStatus').textContent='Search cleared. Eat Out now uses only your saved restaurants.';if(mode==='out'||mode==='surprise'){selected=null;selectedCategory=null;$('picked').textContent='';showWheel('')}};
+$('clearSearch').onclick=()=>{if(spinning)return;temporarySearch=null;restaurantSource='saved';$('zip').value='';$('quickZip').value='';renderSearchResults();$('zipStatus').textContent='Search cleared. Eat Out now uses only your saved restaurants.';if(mode==='out'||mode==='surprise'){selected=null;selectedCategory=null;$('picked').textContent='';showWheel('')}};
 $('findNearby').onclick=async()=>{
  const zip=$('zip').value.trim(),status=$('zipStatus'),btn=$('findNearby'),backup=$('restaurantBackup');
  if(!/^\d{5}$/.test(zip)){status.textContent='Enter a valid 5-digit US ZIP Code.';return}
- if(btn.disabled)return;
+ if(btn.disabled||spinning)return;
  if(searches()>=searchLimit()){analyticsTrack('nearby_search_blocked',{reason:'limit'});
   const reset=new Date();reset.setDate(1);reset.setMonth(reset.getMonth()+1);
   status.textContent='Next search allowance starts '+reset.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'. You can still spin your saved restaurants.';
@@ -770,13 +777,13 @@ $('findNearby').onclick=async()=>{
     const name=place.displayName?.trim();if(!name)continue;
     // Deduplicate exact place IDs first, retaining distinct branches of a chain.
     const id=place.id||name.toLowerCase();
-    found.set(id,name);
+    found.set(id,{name,placeId:place.id||null,address:place.formattedAddress||""});
   }};
   const nearbyTypes=['restaurant','fast_food_restaurant','cafe'];
   for(const type of nearbyTypes){
    status.textContent='Searching '+type.replaceAll('_',' ')+' near '+zip+'…';
    try{
-    const result=await Place.searchNearby({fields:['displayName','id'],locationRestriction:{center,radius:10000},includedPrimaryTypes:[type],maxResultCount:20});
+    const result=await Place.searchNearby({fields:['displayName','id','formattedAddress'],locationRestriction:{center,radius:10000},includedPrimaryTypes:[type],maxResultCount:20});
     addPlaces(result.places);
    }catch(err){errors.push(type+': '+(err.message||err))}
   }
@@ -785,16 +792,19 @@ $('findNearby').onclick=async()=>{
   for(const query of queries){
    status.textContent='Looking for more dining options near '+zip+'…';
    try{
-    const result=await Place.searchByText({textQuery:query,fields:['displayName','id'],locationBias:{center,radius:10000},maxResultCount:20});
+    const result=await Place.searchByText({textQuery:query,fields:['displayName','id','formattedAddress'],locationBias:{center,radius:10000},maxResultCount:20});
     addPlaces(result.places);
    }catch(err){errors.push('Text search: '+(err.message||err))}
   }
   if(!found.size&&errors.length)throw Error(errors.join('; '));
-  const names=[...new Set([...found.values()])].sort((a,b)=>a.localeCompare(b));
-  const placeIds=new Map();for(const [id,name] of found){if(!placeIds.has(name.toLowerCase()))placeIds.set(name.toLowerCase(),id)}
+  const counts=new Map();for(const x of found.values()){const k=x.name.toLowerCase();counts.set(k,(counts.get(k)||0)+1)}
+  const savedIds=load('restaurantPlaceIds',{});
+  const entries=[...found.values()].map(x=>{const k=x.name.toLowerCase();const conflict=restaurants.some(n=>n.toLowerCase()===k)&&savedIds[k]!==x.placeId;return {...x,name:(counts.get(k)>1||conflict)?x.name+' — '+(x.address||label):x.name}}).sort((a,b)=>a.name.localeCompare(b.name));
+  const names=entries.map(x=>x.name);
+  const placeIds=new Map(entries.map(x=>[x.name.toLowerCase(),x.placeId]));
   if(!names.length){analyticsTrack('nearby_search_result',{outcome:'empty',result_count:0});status.textContent='No restaurants found. This search didn’t count.';backup.classList.remove('hidden');return}
   save('searchCount',{month:monthKey(),used:searches()+1});usage();
-  temporarySearch={zip,label,names,placeIds,partial:errors.length>0,updated:Date.now()};restaurantSource=restaurantPreference||"nearby";analyticsTrack('nearby_search_result',{outcome:errors.length?'partial':'success',result_count:names.length});
+  temporarySearch={zip,label,names,entries,placeIds,partial:errors.length>0,updated:Date.now()};restaurantSource=restaurantPreference||"nearby";analyticsTrack('nearby_search_result',{outcome:errors.length?'partial':'success',result_count:names.length});
   renderSearchResults();
   refreshRestaurantSourceStatus();
  }catch(err){
@@ -804,7 +814,8 @@ $('findNearby').onclick=async()=>{
 };
 
 
-function placeFor(name){const k=name.trim().toLowerCase();return (restaurantSource!=='saved'?temporarySearch?.placeIds?.get(k):null)||load('restaurantPlaceIds',{})[k]||temporarySearch?.placeIds?.get(k)||null}
+function placeFor(name){return load('restaurantPlaceIds',{})[name.trim().toLowerCase()]||null}
+function forgetPlace(name){const ids=load("restaurantPlaceIds",{});delete ids[name.trim().toLowerCase()];save("restaurantPlaceIds",ids)}
 function rememberPlace(name){const k=name.trim().toLowerCase(),id=temporarySearch?.placeIds?.get(k);if(!id)return;const ids=load('restaurantPlaceIds',{});if(!Object.hasOwn(ids,k)){ids[k]=id;try{save('restaurantPlaceIds',ids)}catch{}}}
 function mapURL(name,id){const p=new URLSearchParams({api:'1',destination:name});if(id)p.set('destination_place_id',id);return 'https://www.google.com/maps/dir/?'+p.toString()}
 function historyOut(x){return x.category==='out'||(!x.category&&restaurants.includes(x.name)&&!meals.includes(x.name))}
@@ -886,12 +897,12 @@ function shareBlob(){return new Promise(resolve=>$('shareCanvas').toBlob(resolve
 $('shareSave').onclick=async()=>{const params=analyticsShare(shareState);const blob=await shareBlob();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='4Dnnr-dinner.png';a.click();analyticsTrack('image_save_requested',params);setTimeout(()=>URL.revokeObjectURL(url),30000)};
 $('shareSend').onclick=async()=>{const params=analyticsShare(shareState);try{const blob=await shareBlob();if(!blob)return;const file=new File([blob],'4Dnnr-dinner.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],url:'https://jriba10.github.io/'});analyticsTrack('share_handoff',params);}else{analyticsTrack('share_failed',{reason:'unsupported'});$('shareStatus').textContent='Image sharing is unavailable here. Tap Save Image to share manually.'}}catch(e){analyticsTrack('share_failed',{reason:e.name==='AbortError'?'canceled':'error'});if(e.name!=='AbortError')$('shareStatus').textContent='Sharing unavailable. Tap Save Image instead.'}};
 
-function recordDinner(name,category="cook",placeId=null,source='direct'){dinnerHistory.unshift({name,category,placeId:category==="out"?(placeId||placeFor(name)):null,date:new Date().toISOString()});save('dinnerHistory',dinnerHistory);analyticsTrack(source==='history'?'dinner_history_logged':'dinner_confirmed',{dinner_category:category,confirm_source:source,...analyticsMeal(name,category)});renderRotation();if(source!=='history')showConfirmedShare(dinnerHistory[0]);return dinnerHistory[0].date}
+function recordDinner(name,category="cook",placeId=null,source='direct'){dinnerHistory.unshift({name,category,placeId:category==="out"?placeId:null,date:new Date().toISOString()});save('dinnerHistory',dinnerHistory);analyticsTrack(source==='history'?'dinner_history_logged':'dinner_confirmed',{dinner_category:category,confirm_source:source,...analyticsMeal(name,category)});renderRotation();if(source!=='history')showConfirmedShare(dinnerHistory[0]);return dinnerHistory[0].date}
 function renderRotation(){const now=Date.now();const sorted=meals.map(name=>{const entry=dinnerHistory.find(x=>x.name.toLowerCase()===name.toLowerCase());return {name,date:entry?Date.parse(entry.date):0}}).filter(x=>!x.date||now-x.date>=14*86400000).sort((a,b)=>a.date-b.date||a.name.localeCompare(b.name));const select=$('recentMealSelect'),previous=select.value;select.innerHTML=sorted.length?'<option value="">Select a meal…</option>'+sorted.map(x=>{const days=x.date?Math.max(0,Math.floor((now-x.date)/86400000)):null;const label=days===null?'Not recorded yet':days+' days ago';return '<option value="'+encodeURIComponent(x.name)+'">'+escapeHTML(x.name)+' — '+label+'</option>'}).join(''):'<option value="">No meals available</option>';if(sorted.some(x=>encodeURIComponent(x.name)===previous))select.value=previous;select.disabled=!sorted.length;$('recordRecentMeal').disabled=!select.value;select.onchange=()=>{$('recordRecentMeal').disabled=!select.value};$('recordRecentMeal').onclick=()=>{if(select.value)recordDinner(decodeURIComponent(select.value),'cook',null,'history')};$('rotationList').textContent=sorted.length?'':meals.length?'You’ve had all your saved meals in the last 14 days. They’ll reappear automatically.':'Add meals to start tracking.';const rows=dinnerHistory.map((x,i)=>({x,i})).filter(({x})=>testingPremium()||Date.parse(x.date)>=now-30*86400000);
  $('olderDinners').classList.toggle('hidden',rows.length===dinnerHistory.length);
  $('dinnerHistory').innerHTML=rows.length?rows.map(({x,i})=>{
   const name=escapeHTML(x.name),date=new Date(x.date).toLocaleDateString();
-  const directions=historyOut(x)?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(mapURL(x.name,x.placeId||placeFor(x.name)))+'" aria-label="Directions to '+name+'">Directions</a>':'';
+  const directions=historyOut(x)?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(mapURL(x.name,x.placeId))+'" aria-label="Directions to '+name+'">Directions</a>':'';
   return '<div class="item"><span class="historyName">'+name+'</span><small class="muted historyDate">'+date+'</small>'+directions+
    '<button class="tiny" data-share-pick-history="'+i+'">Share Tonight’s Pick</button><button class="tiny" data-share-history="'+i+'">Share My Dinner</button><button class="tiny" data-undo="'+i+'" aria-label="Remove '+name+' from history for '+date+'">✕</button></div>';
  }).join(''):(dinnerHistory.length?'<p class="muted">No dinners in the past 30 days.</p>':'<p class="muted">No dinners recorded yet.</p>');document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const removed=dinnerHistory.splice(Number(b.dataset.undo),1)[0];if(proposal?.status==='confirmed'&&(proposal.historyDate?proposal.historyDate===removed.date:proposal.name===removed.name)){proposal=null;save('proposal',null);renderVote()}save('dinnerHistory',dinnerHistory);renderRotation()})}
