@@ -704,7 +704,7 @@ function loadGoogleMaps(key){
 // Checkboxes reflect permanent favorites; search results remain temporary.
 function renderSearchResults(){
  const panel=$('searchPanel'),names=temporarySearch?.names||[];
- panel.classList.toggle('hidden',!temporarySearch);$('restaurantSource').options[0].disabled=!temporarySearch;$('restaurantSource').options[2].disabled=!temporarySearch;$('restaurantSource').value=restaurantSource;$('restaurantSourceHint').textContent=temporarySearch?'Controls which restaurants enter the tumbler.':restaurantPreference&&restaurantPreference!=='saved'?'Using saved restaurants until your next nearby search. Your preference is remembered.':'Find nearby restaurants to unlock all three choices.';
+ panel.classList.toggle('hidden',!temporarySearch);$('restaurantSource').options[0].disabled=!temporarySearch;$('restaurantSource').options[2].disabled=!temporarySearch;$('restaurantSource').value=restaurantSource;$('restaurantSourceHint').textContent=temporarySearch?'Controls which restaurants enter the tumbler.':restaurantPreference&&restaurantPreference!=='saved'?'Using saved restaurants until your next nearby search. Your preference is remembered.':'Search nearby restaurants to enable all three choices.';
  if(!temporarySearch)return;
  $('searchHeading').textContent=names.length+' results near '+(temporarySearch.label||temporarySearch.zip);
  const saved=new Set(restaurants.map(n=>n.trim().toLocaleLowerCase()));
