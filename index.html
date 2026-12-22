@@ -71,7 +71,8 @@ header{position:relative}.profile-icon{position:absolute;right:0;top:12px;width:
 dialog::backdrop{background:#0c2017aa}
 button.reveal-close{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;box-sizing:border-box;width:44px;height:44px;min-width:44px;max-width:44px;min-height:44px;max-height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:10px;background:transparent;color:#607568;line-height:1;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button.reveal-close svg{display:block;flex:none;width:20px;height:20px;pointer-events:none}
-button.reveal-close:focus{outline:2px solid #ed8b25;outline-offset:1px}
+button.reveal-close:focus{outline:none}
+button.reveal-close:focus::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:35px;height:35px;box-sizing:border-box;border:2px solid #ed8b25;border-radius:8px;pointer-events:none}
 .reveal-head,.modal-head,#accountPanel .account-head{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;box-shadow:0 -20px 0 0 #fff}
 .modal-head h2,.modal-head h3,#accountPanel .account-head h2{margin:0;min-width:0}
 .reveal-backdrop{align-items:center;overflow:hidden}
@@ -449,7 +450,8 @@ header{position:sticky;top:0;z-index:5;background:#fff;min-height:44px;box-shado
 header button[data-action="dismiss"]{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;box-sizing:border-box;width:44px;height:44px;min-width:44px;max-width:44px;min-height:44px;max-height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:10px;background:transparent;color:#607568;line-height:1;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transform:none}
 header button[data-action="dismiss"] svg{display:block;flex:none;width:20px;height:20px;pointer-events:none}
 :focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #ed8b25;outline-offset:2px}
-header button[data-action="dismiss"]:focus{outline:2px solid #ed8b25;outline-offset:1px}
+header button[data-action="dismiss"]:focus{outline:none}
+header button[data-action="dismiss"]:focus::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:35px;height:35px;box-sizing:border-box;border:2px solid #ed8b25;border-radius:8px;pointer-events:none}
 </style>
 <main>
 <header>4Dnnr<span id=badge><svg width=16 height=14 viewBox="0 0 22 18"><path fill="#e29a1e" d="M1 3l5 4L11 0l5 7 5-4-3 10H4zM4 15h14v2H4z"/></svg>PREMIUM</span><button aria-label="Close" data-action="dismiss"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M4 4L16 16M16 4L4 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></header>
