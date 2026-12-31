@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f7f8f1"><title>Family Vote | 4Dnnr</title>
+<style>
+*{box-sizing:border-box}html{font-family:ui-rounded,system-ui,-apple-system,sans-serif;color:#18352a;background:#f7f8f1}body{margin:0}.wrap{width:min(100%,490px);margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 28px}header{text-align:center;margin-bottom:24px}h1{color:#176e4c;letter-spacing:-2px;font-size:48px;line-height:1;margin:0}header p{color:#63776c;margin:8px 0;font-size:16px}.card{border:1px solid #dae4d8;background:#fff;border-radius:24px;padding:20px;box-shadow:0 8px 30px #16392810}h2{font-size:23px;margin:0 0 12px}p{line-height:1.5;margin:8px 0;color:#60766a}.choice{margin:16px 0;padding:18px 12px;border:2px solid #ef8e25;border-radius:16px;background:#fff8ed;text-align:center;font-size:22px;font-weight:800;overflow-wrap:anywhere}.label{font-weight:700;color:#176e4c}.status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.status strong{font-size:14px;color:#176e4c}#timer{font-size:14px;color:#63776c;font-variant-numeric:tabular-nums}form{margin:20px 0 0}label{display:block;font-weight:700;margin:0 0 6px}input{width:100%;font:inherit;border:1px solid #c8d7c6;border-radius:12px;padding:13px;color:#18352a;background:#fff}button{min-height:48px;cursor:pointer;font:inherit;font-weight:750;color:#176e4c;border:1px solid #dbe6d9;border-radius:14px;background:#eaf2e8;padding:10px 6px}button.selected{border-color:#176e4c;box-shadow:0 0 0 1px #176e4c;background:#dff1e1}button:disabled{opacity:.5;cursor:default}.buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#feedback{min-height:24px;font-size:14px}#retry{display:block;width:100%;margin-top:12px}#retry[hidden],[hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:2px solid #ed8b25;outline-offset:2px}footer{text-align:center;margin-top:22px;font-size:13px;color:#63776c}
+</style></head><body><main class="wrap"><header><h1>4Dnnr</h1><p>Less deciding. More dining.</p></header><section class="card"><h2>Family dinner vote</h2><div class="status"><strong id="state" role="status">Opening invitation…</strong><span id="timer" role="timer"></span></div><div id="content" hidden><p id="organizer"></p><div id="meal" class="choice"></div><form id="ballot"><label for="name">Your first name</label><input id="name" autocomplete="given-name" maxlength="40" required placeholder="Enter your name"><div class="buttons"><button type="button" data-choice="yes">👍 Yes!</button><button type="button" data-choice="no">👎 No</button><button type="button" data-choice="either">🤷 Either</button></div><p id="feedback" role="status"></p></form><p id="result" role="status" hidden></p></div><p id="error" role="alert" hidden></p><button id="retry" hidden>Try again</button></section><footer>No account or subscription required.</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),endpoint='https://us-central1-dnnr-514421.cloudfunctions.net/familyVote',token=new URLSearchParams(location.hash.slice(1)).get('vote'),buttons=[...document.querySelectorAll('[data-choice]')];
+let credential='',storageKey='',snapshot=null,offset=0,busy=false,loaded=false,refreshBusy=false,stop=false,interval=null,memoryCredential=false,guestEpoch=0;
+function randomToken(){const a=crypto.getRandomValues(new Uint8Array(32));return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function showError(msg,retry=true){$('error').textContent=msg;$('error').hidden=false;$('retry').hidden=!retry}
+function clearError(){$('error').hidden=true;$('retry').hidden=true}
+async function call(action,extra={}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{action,token,credential,...extra}}),signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer'});
+  const raw=await res.json();if(!res.ok||raw.error){const e=Error(raw.error?.message||'Unable to reach the vote.');e.code=raw.error?.status;throw e}
+  if(!raw.result?.vote)throw Error('The voting service returned an invalid response.');
+  return raw.result.vote;
+ }finally{clearTimeout(timeout)}
+}
+function clock(){
+ if(!snapshot||snapshot.status!=='open'){$('timer').textContent='';return}
+ if(snapshot.ends===null){$('timer').textContent='No timer';return}
+ const sec=Math.max(0,Math.ceil((snapshot.ends-(Date.now()+offset))/1000)),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,pad=n=>String(n).padStart(2,'0');
+ $('timer').textContent='⏱ '+(h?h+':'+pad(m):Math.floor(sec/60))+':'+pad(sec%60);
+ if(sec===0&&!busy&&!refreshBusy)void refresh();
+}
+function render(v){
+ snapshot=v;offset=Number(v.serverNow)-Date.now();loaded=true;clearError();$('content').hidden=false;
+ $('organizer').textContent=v.organizer+' proposed:';$('meal').textContent=(v.category==='out'?'🍽️ Eat Out: ':'🍳 Cook: ')+v.name;
+ const status=v.status,open=status==='open';$('state').textContent=({open:'Voting open',closed:'Voting closed',confirmed:'Dinner confirmed!',canceled:'Vote canceled'})[status]||'Voting unavailable';
+ $('ballot').hidden=!open;$('result').hidden=open;
+ $('result').textContent=status==='closed'?'Voting is over. Waiting for the organizer to confirm dinner.':status==='confirmed'?'Dinner is confirmed. Enjoy!':'This vote is no longer active.';
+ buttons.forEach(b=>{b.classList.toggle('selected',v.myVote===b.dataset.choice);b.disabled=busy||!open;b.setAttribute('aria-pressed',String(v.myVote===b.dataset.choice))});
+ $('feedback').textContent=v.myVote?'Your vote is saved. You can change it while voting is open.':memoryCredential?'Your vote is tied to this open page because browser storage is unavailable.':'Choose how you feel about this dinner.';
+ if(status==='confirmed'||status==='canceled'){stop=true;clearInterval(interval)}
+ clock()
+}
+async function refresh(){
+ if(refreshBusy||busy||stop||document.hidden)return;
+ refreshBusy=true;const epoch=guestEpoch;
+ try{const v=await call('guestStatus');if(epoch===guestEpoch&&!busy)render(v)}
+ catch(e){
+  if(epoch!==guestEpoch)return;
+  if(e.code==='NOT_FOUND'){stop=true;clearInterval(interval);$('content').hidden=true;$('state').textContent='Invitation unavailable';showError(e.message,false)}
+  else{if(!loaded)$('state').textContent='Unable to connect';showError('Unable to refresh the vote. Check your connection and try again.')}
+ }finally{refreshBusy=false}
+}
+async function cast(value){
+ if(busy||!snapshot||snapshot.status!=='open')return;
+ const input=$('name'),name=input.value.trim();if(!name){input.reportValidity();input.focus();return}
+ busy=true;guestEpoch++;buttons.forEach(b=>b.disabled=true);$('feedback').textContent='Sending your vote…';
+ try{
+  const v=await call('guestVote',{name,choice:value});try{localStorage.setItem(storageKey+':name',name)}catch{}
+  render(v)
+ }catch(e){$('feedback').textContent=e.code==='FAILED_PRECONDITION'?'Voting has already closed. Please refresh.':e.message||'Unable to save your vote. Try again.'}
+ finally{busy=false;buttons.forEach(b=>b.disabled=snapshot?.status!=='open');if(snapshot&&snapshot.status==='open')void refresh()}
+}
+$('ballot').addEventListener('submit',e=>e.preventDefault());buttons.forEach(b=>b.addEventListener('click',()=>void cast(b.dataset.choice)));
+$('retry').onclick=()=>{stop=false;void refresh()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop)void refresh()});
+(async()=>{
+ if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token)){$('state').textContent='Invitation unavailable';showError('Open the complete voting link from your family member.',false);return}
+ try{
+  const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));storageKey='4dnnr_guest_vote_'+Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,'0')).join('');
+  try{credential=localStorage.getItem(storageKey)||randomToken();if(!/^[A-Za-z0-9_-]{43}$/.test(credential))credential=randomToken();localStorage.setItem(storageKey,credential);$('name').value=localStorage.getItem(storageKey+':name')||''}catch{credential=randomToken();memoryCredential=true}
+  interval=setInterval(()=>void refresh(),5000);setInterval(clock,1000);await refresh()
+ }catch{$('state').textContent='Invitation unavailable';showError('Use a secure browser to open this invitation.',false)}
+})();
+</script></body></html>
