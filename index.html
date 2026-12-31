@@ -44,14 +44,16 @@ const betaInvitation=(()=>{
   #mealList > .item > .row { width: 100%; justify-content: flex-start; }
   #mealList > .item > .row > button { flex: 0 0 auto; min-height: 44px; padding: 8px 10px; font-size: 14px; }
 }
-header{position:relative}.profile-icon{position:absolute;right:0;top:12px;width:44px;height:44px;border:1px solid #dce8d8;border-radius:50%;background:white;color:#176e4c;display:grid;place-items:center}.profile-icon svg{width:24px;height:24px}.profile-icon.signed{background:#e9f7ed;border-color:#16804e}#accountPanel{border:1px solid #dce8d8;border-radius:23px;width:min(92vw,440px);max-height:85dvh;overflow:auto;color:inherit;padding:20px}#accountPanel::backdrop{background:#0c2017aa}#accountPanel .account-head{display:flex;justify-content:space-between;align-items:center}#accountPanel label{display:block;margin-top:10px}
+header{position:relative}.profile-icon,.vote-indicator{position:absolute;top:12px;width:44px;height:44px;box-sizing:border-box;border:1px solid #dce8d8;border-radius:50%;background:white;color:#176e4c;display:grid;place-items:center;padding:0}
+.profile-icon{right:0}
+.vote-indicator{left:0}.profile-icon svg{width:24px;height:24px}.profile-icon.signed{background:#e9f7ed;border-color:#16804e}#accountPanel{border:1px solid #dce8d8;border-radius:23px;width:min(92vw,440px);max-height:85dvh;overflow:auto;color:inherit;padding:20px}#accountPanel::backdrop{background:#0c2017aa}#accountPanel .account-head{display:flex;justify-content:space-between;align-items:center}#accountPanel label{display:block;margin-top:10px}
 
 /* Compact mobile header: keep primary dinner actions above browser controls. */
 @media (max-width: 600px) {
   .wrap { padding-top: 4px; }
   .wrap > header { padding: 2px 0 2px; }
   .wrap > header > p { margin: 1px 0 0; }
-  .wrap > header > .profile-icon { top: 2px; }
+  .wrap > header > :is(.profile-icon,.vote-indicator) { top: 2px; }
   .wrap > header + .panel { margin-top: 7px; }
 }
 
@@ -138,7 +140,7 @@ button.reveal-close::after{content:'';position:absolute;left:50%;top:50%;transfo
 .app-content > header,.wrap > #appHeader{padding:1px 0 2px}
 .app-content > header h1,.wrap > #appHeader h1{line-height:1.05}
 .app-content > header p,.wrap > #appHeader p{margin:2px 0 0;line-height:1.25}
-.app-content > header .profile-icon,.wrap > #appHeader .profile-icon{top:0}
+.app-content > header :is(.profile-icon,.vote-indicator),.wrap > #appHeader :is(.profile-icon,.vote-indicator){top:0}
 .app-screen[hidden]{display:none!important}
 #tonightPanel .wheel{margin-bottom:12px}
 #wheelStatus:empty{display:none}
@@ -157,7 +159,7 @@ button.reveal-close::after{content:'';position:absolute;left:50%;top:50%;transfo
  .app-content > header,.wrap > #appHeader{padding:0 0 1px}
  .app-content > header h1,.wrap > #appHeader h1{line-height:1.02}
  .app-content > header p,.wrap > #appHeader p{margin:2px 0 0;line-height:1.2}
- .app-content > header .profile-icon,.wrap > #appHeader .profile-icon{top:0}
+ .app-content > header :is(.profile-icon,.vote-indicator),.wrap > #appHeader :is(.profile-icon,.vote-indicator){top:0}
 }
 /* Keep both primary actions and all four tabs visible on typical short phones.
    Exceptionally short viewports scroll the dedicated content area, never behind the bar. */
@@ -206,11 +208,11 @@ button.reveal-close::after{content:'';position:absolute;left:50%;top:50%;transfo
 /* The contextual indicator mirrors the Settings gear, preserving the title position. */
 .wrap > #appHeader{flex:0 0 auto}
 .vote-indicator{
- position:absolute;left:0;top:0;width:44px;height:44px;border:0;padding:0;
- border-radius:50%;background:#e9f7ed;color:#176e4c;display:grid;place-items:center;
+ background:#e9f7ed;border-color:#16804e;
  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
-.vote-indicator svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.vote-indicator[data-state="open"]{border-color:transparent}
+.vote-indicator svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);pointer-events:none;overflow:visible}
 .vote-ring-track{stroke:#cbdcd0}
 .vote-ring-progress{stroke:#ed8b25;transition:stroke-dasharray .35s linear}
 .vote-ring-orbit{fill:#176e4c;transform-origin:24px 24px;animation:vote-orbit 3.8s linear infinite}
@@ -218,9 +220,9 @@ button.reveal-close::after{content:'';position:absolute;left:50%;top:50%;transfo
 #voteIndicatorLabel{font-size:11px}
 #voteIndicatorTime{font-size:9px;font-weight:750;font-variant-numeric:tabular-nums}
 #voteIndicatorTime:empty{display:none}
-.vote-indicator[data-state="closed"]{background:#e9f3e9}
-.vote-indicator[data-state="closed"] .vote-ring-progress{stroke:#176e4c}
-.vote-indicator[data-state="closed"] .vote-ring-orbit{display:none;animation:none}
+.vote-indicator[data-state="closed"]{background:#e9f7ed;border-color:#16804e}
+.vote-indicator[data-state="closed"] svg{display:none}
+.vote-indicator[data-state="closed"] .vote-ring-orbit{animation:none}
 .vote-indicator[data-state="closed"] #voteIndicatorTime{font-size:10px}
 .vote-indicator:focus-visible{outline:2px solid #ed8b25;outline-offset:2px}
 @keyframes vote-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
@@ -238,9 +240,9 @@ button.reveal-close::after{content:'';position:absolute;left:50%;top:50%;transfo
 #picked:not(:empty){font-size:18px;line-height:1.25;margin:6px 0 10px;overflow-wrap:anywhere}
 </style></head><body><main class="wrap" data-current-screen="tonight"><div id="appContent" class="app-content"><header id="appHeader"><button id="profileIcon" class="profile-icon" aria-label="Settings and account" title="Settings and account" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 2.5h3.6l.55 2.3a7.6 7.6 0 0 1 1.65.95l2.26-.67 1.8 3.12-1.7 1.62a8.1 8.1 0 0 1 0 1.9l1.7 1.63-1.8 3.11-2.26-.67a7.6 7.6 0 0 1-1.65.95l-.55 2.3h-3.6l-.55-2.3a7.6 7.6 0 0 1-1.65-.95l-2.26.67-1.8-3.11 1.7-1.63a8.1 8.1 0 0 1 0-1.9l-1.7-1.62 1.8-3.12 2.26.67a7.6 7.6 0 0 1 1.65-.95z" transform="translate(0 1.2)"/><circle cx="12" cy="12" r="3.1"/></svg></button><button type="button" id="viewActiveVote" class="vote-indicator hidden" aria-label="View Family Vote" aria-controls="votePanel" data-state="open">
 <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">
-<circle class="vote-ring-track" cx="24" cy="24" r="21" stroke-width="2.5"/>
-<circle id="voteIndicatorRing" class="vote-ring-progress" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100 100" stroke-linecap="round" stroke-width="2.8" transform="rotate(-90 24 24)"/>
-<circle class="vote-ring-orbit" cx="24" cy="3" r="2"/>
+<circle class="vote-ring-track" cx="24" cy="24" r="22.6" stroke-width="2.5"/>
+<circle id="voteIndicatorRing" class="vote-ring-progress" cx="24" cy="24" r="22.6" pathLength="100" stroke-dasharray="100 100" stroke-linecap="round" stroke-width="2.8" transform="rotate(-90 24 24)"/>
+<circle class="vote-ring-orbit" cx="24" cy="2" r="1.8"/>
 </svg>
 <span class="vote-indicator-copy"><span id="voteIndicatorLabel">Vote</span><span id="voteIndicatorTime" aria-hidden="true"></span></span>
 </button><h1>4Dnnr</h1><p>Less deciding. More dining.</p></header><section class="panel app-screen" id="tonightPanel" data-app-screen="tonight" aria-labelledby="tonightTab"><h2>What sounds good?</h2><div class="modes"><button class="mode active" data-mode="cook"><span class="emoji">🍳</span>Cook</button><button class="mode" data-mode="out"><span class="emoji">🍽️</span>Eat Out</button><button class="mode" data-mode="surprise"><span class="emoji">✨</span>Surprise Me</button></div><div class="wheel" aria-live="polite"><div class="highlight"></div><div id="slotPrev" class="slot" style="top:0"></div><div id="slotMain" class="slot center" style="top:65px"></div><div id="slotNext" class="slot" style="top:130px"></div></div><p id="wheelStatus" class="status" role="status"></p><div id="picked" class="choice" aria-live="polite"></div><div class="buttons"><button class="primary orange" id="spin">Pick My Dinner</button><button class="secondary" id="propose">Propose for Vote</button></div><div id="directDinnerActions" class="buttons hidden"><button id="directConfirm" class="primary">Confirm Dinner</button><button id="directAgain" class="secondary">Pick Again</button></div><p id="directDinnerStatus" class="status" role="status"></p><div id="confirmedShareActions" class="buttons hidden"><div id="confirmedShareName" class="confirmed-share-name" aria-live="polite"></div><button class="secondary" id="confirmedSharePick">Share Tonight’s Pick</button></div><figure id="mealPhoto" class="meal-photo"><img id="mealPhotoImg" alt="" loading="lazy"><figcaption id="mealPhotoCaption"></figcaption></figure></section>
@@ -920,7 +922,7 @@ setInterval(tick,1000);
 function renderVote(){
  updateVoteIndicator();
  if(!proposal){$('noProposal').classList.remove('hidden');$('activeProposal').classList.add('hidden');return}$('noProposal').classList.add('hidden');$('activeProposal').classList.remove('hidden');$('proposalName').textContent=(proposal.category==='out'?'🍽️ Eat Out: ':proposal.category==='cook'?'🍳 Cook: ':'')+proposal.name;$('proposedBy').textContent=proposal.proposedBy?'Proposed by '+proposal.proposedBy:'';$('proposalState').classList.toggle('hidden',proposal.status==='confirmed');$('proposalName').classList.toggle('hidden',proposal.status==='confirmed');$('proposalState').textContent=proposal.status==='confirmed'?'Dinner confirmed':proposal.status==='closed'?'Voting closed':'Voting open';tick();$('voteForm').classList.toggle('hidden',proposal.status!=='open');const isOrganizer=!!profile&&proposal.proposedById===profile.id;$('organizerButtons').classList.toggle('hidden',proposal.status==='confirmed'||!isOrganizer);$('closeVote').classList.toggle('hidden',proposal.status!=='open'||!isOrganizer);$('finalDinner').classList.toggle('hidden',proposal.status!=='confirmed');$('finalDinner').textContent=proposal.status==='confirmed'?'🎉 Tonight: '+proposal.name:'';const votes=Object.entries(proposal.votes||{});for(const v of ['yes','no','either'])$(v+'Count').textContent=votes.filter(([,x])=>x===v).length;$('voters').textContent=votes.length?'Votes: '+votes.map(([name,v])=>(proposal.voterNames?.[name]||name)+' ('+({yes:'Yes',no:'No',either:'Either'}[v])+')').join(' · '):'No votes yet';const voteKey=profile?.id;document.querySelectorAll('[data-vote]').forEach(b=>b.classList.toggle('selected',!!voteKey&&(proposal.votes[voteKey]||proposal.votes[person.toLowerCase()])===b.dataset.vote));tick()}
-$('voterName').addEventListener('input',renderVote);document.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{tick();if(!proposal||proposal.status!=='open')return;if(!usePerson())return;const name=$('voterName').value.trim();if(!name){$('voterName').focus();$('voterName').placeholder='Enter your name to vote';return}const previousVote=proposal.votes[profile.id]||proposal.votes[name.toLowerCase()];proposal.voterNames=proposal.voterNames||{};delete proposal.votes[name.toLowerCase()];proposal.votes[profile.id]=b.dataset.vote;proposal.voterNames[profile.id]=profile.name;save('proposal',proposal);if(previousVote!==b.dataset.vote)analyticsTrack('family_vote_cast',{vote_action:previousVote?'changed':'first'});renderVote()});$('confirm').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id||proposal.status==='confirmed')return;proposal.status='confirmed';save('proposal',proposal);switchAppScreen('tonight');proposal.historyDate=recordDinner(proposal.name,proposal.category,proposal.placeId,'family_vote');save('proposal',proposal);renderVote();flashConfirmed()};$('closeVote').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id||proposal.status!=='open')return;proposal.status='closed';save('proposal',proposal);analyticsTrack('family_vote_closed',{close_reason:'organizer'});dinnerFeedback('vote');renderVote()};$('spinAgain').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id)return;if(!confirm('Clear this proposal and pick again?'))return;proposal=null;save('proposal',null);renderVote();switchAppScreen('tonight');spin('vote_reroll');window.scrollTo({top:0,behavior:'smooth'})};
+$('voterName').addEventListener('input',renderVote);document.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{tick();if(!proposal||proposal.status!=='open')return;if(!usePerson())return;const name=$('voterName').value.trim();if(!name){$('voterName').focus();$('voterName').placeholder='Enter your name to vote';return}const previousVote=proposal.votes[profile.id]||proposal.votes[name.toLowerCase()];proposal.voterNames=proposal.voterNames||{};delete proposal.votes[name.toLowerCase()];proposal.votes[profile.id]=b.dataset.vote;proposal.voterNames[profile.id]=profile.name;save('proposal',proposal);if(previousVote!==b.dataset.vote)analyticsTrack('family_vote_cast',{vote_action:previousVote?'changed':'first'});renderVote()});$('confirm').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id||proposal.status==='confirmed')return;proposal.status='confirmed';save('proposal',proposal);updateVoteIndicator();switchAppScreen('tonight');proposal.historyDate=recordDinner(proposal.name,proposal.category,proposal.placeId,'family_vote');save('proposal',proposal);renderVote();flashConfirmed()};$('closeVote').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id||proposal.status!=='open')return;proposal.status='closed';save('proposal',proposal);analyticsTrack('family_vote_closed',{close_reason:'organizer'});dinnerFeedback('vote');renderVote()};$('spinAgain').onclick=()=>{if(!proposal||!profile||proposal.proposedById!==profile.id)return;if(!confirm('Clear this proposal and pick again?'))return;proposal=null;save('proposal',null);renderVote();switchAppScreen('tonight');spin('vote_reroll');window.scrollTo({top:0,behavior:'smooth'})};
 // Custom photo overrides are stored on this device only, compressed to conserve space.
 let customPhotos=load('customPhotos',{});
 let recipeLinks=Object.assign(Object.create(null),load('recipeLinks',{}));
@@ -1211,7 +1213,13 @@ $('shareSend').onclick=async()=>{
  }finally{shareHandoffPending=false}
 };
 
-function recordDinner(name,category="cook",placeId=null,source='direct'){dinnerHistory.unshift({name,category,placeId:category==="out"?placeId:null,date:new Date().toISOString()});save('dinnerHistory',dinnerHistory);analyticsTrack(source==='history'?'dinner_history_logged':'dinner_confirmed',{dinner_category:category,confirm_source:source,...analyticsMeal(name,category)});renderRotation();if(source!=='history'){dinnerFeedback('confirm');showConfirmedShare(dinnerHistory[0]);}return dinnerHistory[0].date}
+function recordDinner(name,category="cook",placeId=null,source='direct'){dinnerHistory.unshift({name,category,placeId:category==="out"?placeId:null,date:new Date().toISOString()});save('dinnerHistory',dinnerHistory);analyticsTrack(source==='history'?'dinner_history_logged':'dinner_confirmed',{dinner_category:category,confirm_source:source,...analyticsMeal(name,category)});renderRotation();if(source!=='history'){
+  if(source==='direct'&&(proposal?.status==='open'||proposal?.status==='closed')){
+   proposal=null;save('proposal',null);renderVote();
+  }
+  updateVoteIndicator();
+  dinnerFeedback('confirm');showConfirmedShare(dinnerHistory[0]);
+ }return dinnerHistory[0].date}
 function renderRotation(){const now=Date.now();const sorted=meals.map(name=>{return {name,date:lastCookDate(name)}}).filter(x=>!x.date||now-x.date>=14*86400000).sort((a,b)=>a.date-b.date||a.name.localeCompare(b.name));const select=$('recentMealSelect'),previous=select.value;select.innerHTML=sorted.length?'<option value="">Select a meal…</option>'+sorted.map(x=>{const days=x.date?Math.max(0,Math.floor((now-x.date)/86400000)):null;const label=days===null?'Not recorded yet':days+' days ago';return '<option value="'+encodeURIComponent(x.name)+'">'+escapeHTML(x.name)+' — '+label+'</option>'}).join(''):'<option value="">No meals available</option>';if(sorted.some(x=>encodeURIComponent(x.name)===previous))select.value=previous;select.disabled=!sorted.length;$('recordRecentMeal').disabled=!select.value;select.onchange=()=>{$('recordRecentMeal').disabled=!select.value};$('recordRecentMeal').onclick=()=>{if(select.value)recordDinner(decodeURIComponent(select.value),'cook',null,'history')};$('rotationList').textContent=sorted.length?'':meals.length?'You’ve had all your saved meals in the last 14 days. They’ll reappear automatically.':'Add meals to start tracking.';const rows=dinnerHistory.map((x,i)=>({x,i})).filter(({x})=>testingPremium()||Date.parse(x.date)>=now-30*86400000);
  $('olderDinners').classList.toggle('hidden',rows.length===dinnerHistory.length);
  $('dinnerHistory').innerHTML=rows.length?rows.map(({x,i})=>{
