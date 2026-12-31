@@ -45,8 +45,10 @@ const betaInvitation=(()=>{
   #mealList > .item > .row > button { flex: 0 0 auto; min-height: 44px; padding: 8px 10px; font-size: 14px; }
 }
 header{position:relative}.profile-icon,.vote-indicator{position:absolute;top:12px;width:44px;height:44px;box-sizing:border-box;border:1px solid #dce8d8;border-radius:50%;background:white;color:#176e4c;display:grid;place-items:center;padding:0}
-.profile-icon{right:0}
-.vote-indicator{left:0}.profile-icon svg{width:24px;height:24px}.profile-icon.signed{background:#e9f7ed;border-color:#16804e}#accountPanel{border:1px solid #dce8d8;border-radius:23px;width:min(92vw,440px);max-height:85dvh;overflow:auto;color:inherit;padding:20px}#accountPanel::backdrop{background:#0c2017aa}#accountPanel .account-head{display:flex;justify-content:space-between;align-items:center}#accountPanel label{display:block;margin-top:10px}
+/* Equal insets keep both controls clear of the mobile overlay scrollbar. */
+#appHeader{--header-icon-inset:8px}
+.profile-icon{right:var(--header-icon-inset,8px)}
+.vote-indicator{left:var(--header-icon-inset,8px)}.profile-icon svg{width:24px;height:24px}.profile-icon.signed{background:#e9f7ed;border-color:#16804e}#accountPanel{border:1px solid #dce8d8;border-radius:23px;width:min(92vw,440px);max-height:85dvh;overflow:auto;color:inherit;padding:20px}#accountPanel::backdrop{background:#0c2017aa}#accountPanel .account-head{display:flex;justify-content:space-between;align-items:center}#accountPanel label{display:block;margin-top:10px}
 
 /* Compact mobile header: keep primary dinner actions above browser controls. */
 @media (max-width: 600px) {
